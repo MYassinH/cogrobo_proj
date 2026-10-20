@@ -6,7 +6,7 @@
   <maintainer email="myassin@example.com">myassin</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
-  <build_depend>libgazebo11-dev</build_depend>
+  <build_depend>libgazebo-dev</build_depend>
   <build_depend>qtbase5-dev</build_depend>
   <depend>rclcpp</depend>
   <build_depend>sensor_msgs</build_depend>

@@ -6,15 +6,22 @@ The flower positions and stages are recorded in [`flower_ground_truth.csv`](src/
 
 ## Install and build
 
-On a new Ubuntu 22.04 / ROS 2 Humble machine:
+Use an Ubuntu 22.04 amd64 desktop with a graphical display. First install [ROS 2 Humble for Ubuntu](https://github.com/ros2/ros2_documentation/blob/humble/source/Installation/Ubuntu-Install-Debs.rst), including `ros-humble-desktop`. The repository is private, so accept the GitHub collaborator invitation and [configure SSH access](https://docs.github.com/en/authentication/connecting-to-github-with-ssh) before cloning it:
+
+```bash
+git clone git@github.com:MYassinH/cogrobo_proj.git
+cd cogrobo_proj/strawberry_sim_ws
+```
+
+Install the simulator, TIAGo packages, and build tools:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ros-humble-tiago-gazebo libgazebo11-dev qtbase5-dev
+sudo apt-get install -y ros-humble-tiago-gazebo gazebo libgazebo-dev qtbase5-dev python3-colcon-common-extensions build-essential
 sudo apt-get install -y --only-upgrade ros-humble-diagnostic-updater
 ```
 
-The last command corrects a library version mismatch observed on this machine: `twist_mux` needs `libdiagnostic_updater.so` from the newer `ros-humble-diagnostic-updater` package. The local `sim.sh` launcher can use a temporary library copy under `run/deps/` until the upgrade is complete.
+The last command corrects a library version mismatch observed on the development machine: `twist_mux` needs `libdiagnostic_updater.so` from the newer `ros-humble-diagnostic-updater` package. A fresh installation should use the current package and does not need the development machine's temporary library copy.
 
 From this directory, build the greenhouse package:
 
