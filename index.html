@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Strawberry Greenhouse Simulator</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <div class="brand-wrap">
+          <div class="brand-mark">G</div>
+          <div>
+            <p class="eyebrow">GitHub-inspired simulator</p>
+            <h1>greenhouse/berry-bloom</h1>
+          </div>
+        </div>
+
+        <nav class="nav-links">
+          <span>Code</span>
+          <span>Issues</span>
+          <span>Pull requests</span>
+          <span>Actions</span>
+          <span>Projects</span>
+        </nav>
+      </header>
+
+      <main class="dashboard">
+        <section class="panel summary-panel">
+          <div>
+            <p class="section-label">Overview</p>
+            <h2>Strawberry greenhouse status</h2>
+          </div>
+          <div class="summary-grid">
+            <div class="stat-card">
+              <span>Healthy beds</span>
+              <strong id="healthyBeds">0</strong>
+            </div>
+            <div class="stat-card">
+              <span>Open flowers</span>
+              <strong id="totalFlowers">0</strong>
+            </div>
+            <div class="stat-card">
+              <span>Berry count</span>
+              <strong id="totalBerries">0</strong>
+            </div>
+            <div class="stat-card">
+              <span>Day</span>
+              <strong id="currentDay">1</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel action-panel">
+          <div class="section-header">
+            <div>
+              <p class="section-label">Operations</p>
+              <h3>Greenhouse actions</h3>
+            </div>
+            <button class="primary" id="advanceDayButton">Advance day</button>
+          </div>
+
+          <div class="action-buttons">
+            <button class="action-btn" data-action="water">Water beds</button>
+            <button class="action-btn" data-action="pollinate">Pollinate flowers</button>
+            <button class="action-btn" data-action="shade">Adjust shade</button>
+            <button class="action-btn" data-action="harvest">Harvest berries</button>
+          </div>
+        </section>
+
+        <section class="panel beds-panel">
+          <div class="section-header">
+            <div>
+              <p class="section-label">Zones</p>
+              <h3>Bed health overview</h3>
+            </div>
+          </div>
+          <div id="bedsGrid" class="beds-grid"></div>
+        </section>
+
+        <section class="panel board-panel">
+          <div class="section-header">
+            <div>
+              <p class="section-label">Workflow</p>
+              <h3>Care backlog</h3>
+            </div>
+          </div>
+          <div class="board-columns">
+            <div class="board-column">
+              <h4>To do</h4>
+              <div id="todoTasks" class="task-list"></div>
+            </div>
+            <div class="board-column">
+              <h4>In progress</h4>
+              <div id="doingTasks" class="task-list"></div>
+            </div>
+            <div class="board-column">
+              <h4>Done</h4>
+              <div id="doneTasks" class="task-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel activity-panel">
+          <div class="section-header">
+            <div>
+              <p class="section-label">Activity</p>
+              <h3>Recent events</h3>
+            </div>
+          </div>
+          <ul id="activityFeed" class="activity-feed"></ul>
+        </section>
+      </main>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

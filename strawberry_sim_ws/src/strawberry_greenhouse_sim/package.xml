@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>strawberry_greenhouse_sim</name>
+  <version>0.1.0</version>
+  <description>A small strawberry greenhouse world for TIAGo simulation.</description>
+  <maintainer email="myassin@example.com">myassin</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>libgazebo11-dev</build_depend>
+  <build_depend>qtbase5-dev</build_depend>
+  <depend>rclcpp</depend>
+  <build_depend>sensor_msgs</build_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <exec_depend>action_msgs</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>moveit_msgs</exec_depend>
+  <exec_depend>shape_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>tf2_geometry_msgs</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>tiago_gazebo</exec_depend>
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

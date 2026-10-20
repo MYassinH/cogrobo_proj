@@ -1,0 +1,55 @@
+material Greenhouse/Wood
+{
+  technique
+  {
+    pass
+    {
+      ambient 0.9 0.9 0.9 1
+      diffuse 0.9 0.9 0.9 1
+      texture_unit
+      {
+        texture ../textures/wood_planks_diff_1k.jpg
+        tex_address_mode wrap
+        filtering anisotropic
+        scale 0.13 1
+      }
+    }
+  }
+}
+
+material Greenhouse/Soil
+{
+  technique
+  {
+    pass
+    {
+      ambient 0.9 0.9 0.9 1
+      diffuse 0.9 0.9 0.9 1
+      texture_unit
+      {
+        texture ../textures/farm_soil_diff_1k.jpg
+        tex_address_mode wrap
+        filtering anisotropic
+      }
+    }
+  }
+}
+
+material Greenhouse/Gravel
+{
+  technique
+  {
+    pass
+    {
+      ambient 0.9 0.9 0.9 1
+      diffuse 0.9 0.9 0.9 1
+      texture_unit
+      {
+        texture ../textures/gravel_floor_04_diff_1k.jpg
+        tex_address_mode wrap
+        filtering anisotropic
+        scale 0.12 0.2
+      }
+    }
+  }
+}

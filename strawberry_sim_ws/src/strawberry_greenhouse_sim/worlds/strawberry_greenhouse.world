@@ -1,0 +1,2826 @@
+<?xml version='1.0' encoding='utf-8'?>
+<sdf version="1.6">
+  <world name="strawberry_greenhouse">
+    <gravity>0 0 -9.8</gravity>
+    <gui fullscreen="false">
+      <plugin name="strawberry_drive_panel" filename="libstrawberry_gazebo_drive_panel.so" />
+    </gui>
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so" />
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    <model name="greenhouse_ground_finish">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="body">
+        <visual name="gravel_surround_visual">
+          <pose>2.5 0 0.002 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>15.0 9.5 0.004</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Gravel</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="greenhouse_structure">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="body">
+        <visual name="post_-2.4_-2.65_visual">
+          <pose>-2.4 -2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_-2.4_-2.65_collision">
+          <pose>-2.4 -2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="post_-2.4_2.65_visual">
+          <pose>-2.4 2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_-2.4_2.65_collision">
+          <pose>-2.4 2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="eave_crossbar_-2.4_visual">
+          <pose>-2.4 0 2.8 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.06 5.3 0.06</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_north_-2.4_visual">
+          <pose>-2.4 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_south_-2.4_visual">
+          <pose>-2.4 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="post_0.05_-2.65_visual">
+          <pose>0.05 -2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_0.05_-2.65_collision">
+          <pose>0.05 -2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="post_0.05_2.65_visual">
+          <pose>0.05 2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_0.05_2.65_collision">
+          <pose>0.05 2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="eave_crossbar_0.05_visual">
+          <pose>0.05 0 2.8 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.06 5.3 0.06</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_north_0.05_visual">
+          <pose>0.05 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_south_0.05_visual">
+          <pose>0.05 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="post_2.5_-2.65_visual">
+          <pose>2.5 -2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_2.5_-2.65_collision">
+          <pose>2.5 -2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="post_2.5_2.65_visual">
+          <pose>2.5 2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_2.5_2.65_collision">
+          <pose>2.5 2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="eave_crossbar_2.5_visual">
+          <pose>2.5 0 2.8 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.06 5.3 0.06</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_north_2.5_visual">
+          <pose>2.5 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_south_2.5_visual">
+          <pose>2.5 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="post_4.95_-2.65_visual">
+          <pose>4.95 -2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_4.95_-2.65_collision">
+          <pose>4.95 -2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="post_4.95_2.65_visual">
+          <pose>4.95 2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_4.95_2.65_collision">
+          <pose>4.95 2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="eave_crossbar_4.95_visual">
+          <pose>4.95 0 2.8 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.06 5.3 0.06</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_north_4.95_visual">
+          <pose>4.95 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_south_4.95_visual">
+          <pose>4.95 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="post_7.4_-2.65_visual">
+          <pose>7.4 -2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_7.4_-2.65_collision">
+          <pose>7.4 -2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="post_7.4_2.65_visual">
+          <pose>7.4 2.65 1.4 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <collision name="post_7.4_2.65_collision">
+          <pose>7.4 2.65 1.4 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.8</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="eave_crossbar_7.4_visual">
+          <pose>7.4 0 2.8 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.06 5.3 0.06</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_north_7.4_visual">
+          <pose>7.4 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="rafter_south_7.4_visual">
+          <pose>7.4 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.065 2.823 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="eave_rail_north_visual">
+          <pose>2.5 -2.65 2.8 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>9.9 0.065 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="base_rail_north_visual">
+          <pose>2.5 -2.65 0.52 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>9.9 0.07 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="side_base_north_0_visual">
+          <pose>-1.175 -2.65 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="side_base_north_0_collision">
+          <pose>-1.175 -2.65 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_glazing_north_0_visual">
+          <pose>-1.175 -2.65 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="side_glazing_north_0_collision">
+          <pose>-1.175 -2.65 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_midrail_north_0_visual">
+          <pose>-1.175 -2.65 1.67 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="side_base_north_1_visual">
+          <pose>1.275 -2.65 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="side_base_north_1_collision">
+          <pose>1.275 -2.65 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_glazing_north_1_visual">
+          <pose>1.275 -2.65 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="side_glazing_north_1_collision">
+          <pose>1.275 -2.65 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_midrail_north_1_visual">
+          <pose>1.275 -2.65 1.67 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="side_base_north_2_visual">
+          <pose>3.725 -2.65 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="side_base_north_2_collision">
+          <pose>3.725 -2.65 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_glazing_north_2_visual">
+          <pose>3.725 -2.65 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="side_glazing_north_2_collision">
+          <pose>3.725 -2.65 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_midrail_north_2_visual">
+          <pose>3.725 -2.65 1.67 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="side_base_north_3_visual">
+          <pose>6.175000000000001 -2.65 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="side_base_north_3_collision">
+          <pose>6.175000000000001 -2.65 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_glazing_north_3_visual">
+          <pose>6.175000000000001 -2.65 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="side_glazing_north_3_collision">
+          <pose>6.175000000000001 -2.65 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_midrail_north_3_visual">
+          <pose>6.175000000000001 -2.65 1.67 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="eave_rail_south_visual">
+          <pose>2.5 2.65 2.8 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>9.9 0.065 0.065</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="base_rail_south_visual">
+          <pose>2.5 2.65 0.52 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>9.9 0.07 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="side_base_south_0_visual">
+          <pose>-1.175 2.65 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="side_base_south_0_collision">
+          <pose>-1.175 2.65 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_glazing_south_0_visual">
+          <pose>-1.175 2.65 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="side_glazing_south_0_collision">
+          <pose>-1.175 2.65 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_midrail_south_0_visual">
+          <pose>-1.175 2.65 1.67 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="side_base_south_1_visual">
+          <pose>1.275 2.65 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="side_base_south_1_collision">
+          <pose>1.275 2.65 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_glazing_south_1_visual">
+          <pose>1.275 2.65 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="side_glazing_south_1_collision">
+          <pose>1.275 2.65 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_midrail_south_1_visual">
+          <pose>1.275 2.65 1.67 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="side_base_south_2_visual">
+          <pose>3.725 2.65 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="side_base_south_2_collision">
+          <pose>3.725 2.65 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_glazing_south_2_visual">
+          <pose>3.725 2.65 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="side_glazing_south_2_collision">
+          <pose>3.725 2.65 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_midrail_south_2_visual">
+          <pose>3.725 2.65 1.67 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="side_base_south_3_visual">
+          <pose>6.175000000000001 2.65 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="side_base_south_3_collision">
+          <pose>6.175000000000001 2.65 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.035 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_glazing_south_3_visual">
+          <pose>6.175000000000001 2.65 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="side_glazing_south_3_collision">
+          <pose>6.175000000000001 2.65 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>2.38 0.012 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="side_midrail_south_3_visual">
+          <pose>6.175000000000001 2.65 1.67 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 0.04 0.04</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="ridge_rail_visual">
+          <pose>2.5 0 3.65 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>9.9 0.07 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="roof_panel_north_0_visual">
+          <pose>-1.175 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 2.703 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="roof_panel_north_1_visual">
+          <pose>1.275 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 2.703 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="roof_panel_north_2_visual">
+          <pose>3.725 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 2.703 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="roof_panel_north_3_visual">
+          <pose>6.175000000000001 -1.325 3.225 0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 2.703 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="roof_panel_south_0_visual">
+          <pose>-1.175 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 2.703 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="roof_panel_south_1_visual">
+          <pose>1.275 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 2.703 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="roof_panel_south_2_visual">
+          <pose>3.725 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 2.703 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="roof_panel_south_3_visual">
+          <pose>6.175000000000001 1.325 3.225 -0.31039 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>2.38 2.703 0.018</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="end_base_west_north_visual">
+          <pose>-2.4 -1.88 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.035 1.48 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="end_base_west_north_collision">
+          <pose>-2.4 -1.88 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.035 1.48 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="end_glazing_west_north_visual">
+          <pose>-2.4 -1.88 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 1.48 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="end_glazing_west_north_collision">
+          <pose>-2.4 -1.88 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.012 1.48 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="door_jamb_west_north_visual">
+          <pose>-2.4 -1.1 1.1 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="end_base_west_south_visual">
+          <pose>-2.4 1.88 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.035 1.48 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="end_base_west_south_collision">
+          <pose>-2.4 1.88 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.035 1.48 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="end_glazing_west_south_visual">
+          <pose>-2.4 1.88 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 1.48 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="end_glazing_west_south_collision">
+          <pose>-2.4 1.88 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.012 1.48 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="door_jamb_west_south_visual">
+          <pose>-2.4 1.1 1.1 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="door_header_west_visual">
+          <pose>-2.4 0 2.2 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 2.27 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="upper_end_glazing_west_visual">
+          <pose>-2.4 0 2.52 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 5.22 0.52</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_0_visual">
+          <pose>-2.4 -2.40 2.815 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.030</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_1_visual">
+          <pose>-2.4 -1.92 2.879 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.157</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_2_visual">
+          <pose>-2.4 -1.44 2.956 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.311</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_3_visual">
+          <pose>-2.4 -0.96 3.033 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.465</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_4_visual">
+          <pose>-2.4 -0.48 3.110 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.619</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_5_visual">
+          <pose>-2.4 0.00 3.187 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.773</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_6_visual">
+          <pose>-2.4 0.48 3.110 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.619</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_7_visual">
+          <pose>-2.4 0.96 3.033 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.465</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_8_visual">
+          <pose>-2.4 1.44 2.956 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.311</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_9_visual">
+          <pose>-2.4 1.92 2.879 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.157</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_west_10_visual">
+          <pose>-2.4 2.40 2.815 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.030</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="end_base_east_north_visual">
+          <pose>7.4 -1.88 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.035 1.48 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="end_base_east_north_collision">
+          <pose>7.4 -1.88 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.035 1.48 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="end_glazing_east_north_visual">
+          <pose>7.4 -1.88 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 1.48 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="end_glazing_east_north_collision">
+          <pose>7.4 -1.88 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.012 1.48 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="door_jamb_east_north_visual">
+          <pose>7.4 -1.1 1.1 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="end_base_east_south_visual">
+          <pose>7.4 1.88 0.245 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.035 1.48 0.49</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.42 0.48 0.45 1</ambient>
+            <diffuse>0.42 0.48 0.45 1</diffuse>
+          </material>
+        </visual>
+        <collision name="end_base_east_south_collision">
+          <pose>7.4 1.88 0.245 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.035 1.48 0.49</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="end_glazing_east_south_visual">
+          <pose>7.4 1.88 1.66 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 1.48 2.22</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <collision name="end_glazing_east_south_collision">
+          <pose>7.4 1.88 1.66 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>0.012 1.48 2.22</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="door_jamb_east_south_visual">
+          <pose>7.4 1.1 1.1 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.07 2.2</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="door_header_east_visual">
+          <pose>7.4 0 2.2 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 2.27 0.07</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.56 0.62 0.6 1</ambient>
+            <diffuse>0.56 0.62 0.6 1</diffuse>
+          </material>
+        </visual>
+        <visual name="upper_end_glazing_east_visual">
+          <pose>7.4 0 2.52 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 5.22 0.52</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_0_visual">
+          <pose>7.4 -2.40 2.815 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.030</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_1_visual">
+          <pose>7.4 -1.92 2.879 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.157</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_2_visual">
+          <pose>7.4 -1.44 2.956 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.311</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_3_visual">
+          <pose>7.4 -0.96 3.033 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.465</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_4_visual">
+          <pose>7.4 -0.48 3.110 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.619</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_5_visual">
+          <pose>7.4 0.00 3.187 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.773</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_6_visual">
+          <pose>7.4 0.48 3.110 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.619</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_7_visual">
+          <pose>7.4 0.96 3.033 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.465</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_8_visual">
+          <pose>7.4 1.44 2.956 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.311</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_9_visual">
+          <pose>7.4 1.92 2.879 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.157</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+        <visual name="gable_east_10_visual">
+          <pose>7.4 2.40 2.815 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.012 0.47 0.030</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.82 0.88 0.82 1</ambient>
+            <diffuse>0.82 0.88 0.82 1</diffuse>
+            <emissive>0.24 0.29 0.25 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="left_raised_bed">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="body">
+        <collision name="solid_bed_collision">
+          <pose>2.5 1.55 0.17 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>8.3 0.85 0.34</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="long_wall_outside_visual">
+          <pose>2.5 1.1600000000000001 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>8.3 0.07 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="long_wall_inside_visual">
+          <pose>2.5 1.94 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>8.3 0.07 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="end_wall_west_visual">
+          <pose>-1.615 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.85 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="end_wall_east_visual">
+          <pose>6.615 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.85 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="long_rim_outside_visual">
+          <pose>2.5 1.163 0.351 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>8.3 0.08 0.046</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="long_rim_inside_visual">
+          <pose>2.5 1.937 0.351 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>8.3 0.08 0.046</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="end_rim_west_visual">
+          <pose>-1.61 1.55 0.351 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.08 0.85 0.046</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="end_rim_east_visual">
+          <pose>6.61 1.55 0.351 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.08 0.85 0.046</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="batten_outer_0_visual">
+          <pose>-1.610 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_0_visual">
+          <pose>-1.610 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_1_visual">
+          <pose>-0.583 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_1_visual">
+          <pose>-0.583 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_2_visual">
+          <pose>0.445 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_2_visual">
+          <pose>0.445 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_3_visual">
+          <pose>1.473 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_3_visual">
+          <pose>1.473 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_4_visual">
+          <pose>2.500 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_4_visual">
+          <pose>2.500 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_5_visual">
+          <pose>3.527 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_5_visual">
+          <pose>3.527 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_6_visual">
+          <pose>4.555 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_6_visual">
+          <pose>4.555 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_7_visual">
+          <pose>5.583 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_7_visual">
+          <pose>5.583 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_8_visual">
+          <pose>6.610 1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_8_visual">
+          <pose>6.610 1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="left_soil">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="body">
+        <visual name="soil_0_visual">
+          <pose>-1.070 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_1_visual">
+          <pose>-0.050 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_2_visual">
+          <pose>0.970 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_3_visual">
+          <pose>1.990 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_4_visual">
+          <pose>3.010 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_5_visual">
+          <pose>4.030 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_6_visual">
+          <pose>5.050 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_7_visual">
+          <pose>6.070 1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_left_00</name>
+      <pose>-0.840 1.388 0.332 0 0 3.03687290</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_left_01</name>
+      <pose>0.110 1.388 0.332 0 0 3.14159265</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_left_02</name>
+      <pose>1.060 1.388 0.332 0 0 3.21140582</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_left_03</name>
+      <pose>2.010 1.388 0.332 0 0 3.08923278</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_left_04</name>
+      <pose>2.960 1.388 0.332 0 0 3.26376570</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_left_05</name>
+      <pose>3.910 1.388 0.332 0 0 3.01941961</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_left_06</name>
+      <pose>4.860 1.388 0.332 0 0 3.22885912</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_left_07</name>
+      <pose>5.810 1.388 0.332 0 0 3.07177948</pose>
+    </include>
+    <model name="right_raised_bed">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="body">
+        <collision name="solid_bed_collision">
+          <pose>2.5 -1.55 0.17 0 0 0</pose>
+          <geometry>
+            <box>
+              <size>8.3 0.85 0.34</size>
+            </box>
+          </geometry>
+        </collision>
+        <visual name="long_wall_outside_visual">
+          <pose>2.5 -1.94 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>8.3 0.07 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="long_wall_inside_visual">
+          <pose>2.5 -1.1600000000000001 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>8.3 0.07 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="end_wall_west_visual">
+          <pose>-1.615 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.85 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="end_wall_east_visual">
+          <pose>6.615 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.07 0.85 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="long_rim_outside_visual">
+          <pose>2.5 -1.937 0.351 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>8.3 0.08 0.046</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="long_rim_inside_visual">
+          <pose>2.5 -1.163 0.351 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>8.3 0.08 0.046</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="end_rim_west_visual">
+          <pose>-1.61 -1.55 0.351 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.08 0.85 0.046</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="end_rim_east_visual">
+          <pose>6.61 -1.55 0.351 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.08 0.85 0.046</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Wood</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="batten_outer_0_visual">
+          <pose>-1.610 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_0_visual">
+          <pose>-1.610 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_1_visual">
+          <pose>-0.583 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_1_visual">
+          <pose>-0.583 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_2_visual">
+          <pose>0.445 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_2_visual">
+          <pose>0.445 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_3_visual">
+          <pose>1.473 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_3_visual">
+          <pose>1.473 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_4_visual">
+          <pose>2.500 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_4_visual">
+          <pose>2.500 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_5_visual">
+          <pose>3.527 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_5_visual">
+          <pose>3.527 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_6_visual">
+          <pose>4.555 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_6_visual">
+          <pose>4.555 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_7_visual">
+          <pose>5.583 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_7_visual">
+          <pose>5.583 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_outer_8_visual">
+          <pose>6.610 -1.980 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+        <visual name="batten_inner_8_visual">
+          <pose>6.610 -1.120 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>0.055 0.028 0.34</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.34 0.26 0.18 1</ambient>
+            <diffuse>0.34 0.26 0.18 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <model name="right_soil">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="body">
+        <visual name="soil_0_visual">
+          <pose>-1.070 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_1_visual">
+          <pose>-0.050 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_2_visual">
+          <pose>0.970 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_3_visual">
+          <pose>1.990 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_4_visual">
+          <pose>3.010 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_5_visual">
+          <pose>4.030 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_6_visual">
+          <pose>5.050 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+        <visual name="soil_7_visual">
+          <pose>6.070 -1.55 0.17 0 0 0</pose>
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.02 0.71 0.326</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>1 1 1 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <script>
+              <uri>model://greenhouse_materials/materials/scripts</uri>
+              <uri>model://greenhouse_materials/materials/textures</uri>
+              <name>Greenhouse/Soil</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_right_00</name>
+      <pose>-0.840 -1.388 0.332 0 0 -0.10471976</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_right_01</name>
+      <pose>0.110 -1.388 0.332 0 0 0.00000000</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_right_02</name>
+      <pose>1.060 -1.388 0.332 0 0 0.06981317</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_right_03</name>
+      <pose>2.010 -1.388 0.332 0 0 -0.05235988</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_right_04</name>
+      <pose>2.960 -1.388 0.332 0 0 0.12217305</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_right_05</name>
+      <pose>3.910 -1.388 0.332 0 0 -0.12217305</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_right_06</name>
+      <pose>4.860 -1.388 0.332 0 0 0.08726646</pose>
+    </include>
+    <include>
+      <uri>model://textured_strawberry_trial</uri>
+      <name>strawberry_right_07</name>
+      <pose>5.810 -1.388 0.332 0 0 -0.06981317</pose>
+    </include>
+  </world>
+</sdf>

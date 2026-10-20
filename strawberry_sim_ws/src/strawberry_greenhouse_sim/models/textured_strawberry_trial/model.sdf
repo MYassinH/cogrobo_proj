@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="textured_strawberry_trial">
+    <static>true</static>
+    <link name="body">
+      <visual name="branch1">
+        <geometry><mesh><uri>model://textured_strawberry_trial/meshes/AG06_7.dae</uri><submesh><name>branch1</name></submesh></mesh></geometry>
+        <material><script><uri>model://textured_strawberry_trial/materials/scripts</uri><uri>model://textured_strawberry_trial/materials/textures</uri><name>AG06_7/branch1</name></script></material>
+        <cast_shadows>false</cast_shadows>
+      </visual>
+      <visual name="leaf1">
+        <geometry><mesh><uri>model://textured_strawberry_trial/meshes/AG06_7.dae</uri><submesh><name>leaf1</name></submesh></mesh></geometry>
+        <material><script><uri>model://textured_strawberry_trial/materials/scripts</uri><uri>model://textured_strawberry_trial/materials/textures</uri><name>AG06_7/leaf1</name></script></material>
+        <cast_shadows>false</cast_shadows>
+      </visual>
+      <visual name="leaf2">
+        <geometry><mesh><uri>model://textured_strawberry_trial/meshes/AG06_7.dae</uri><submesh><name>leaf2</name></submesh></mesh></geometry>
+        <material><script><uri>model://textured_strawberry_trial/materials/scripts</uri><uri>model://textured_strawberry_trial/materials/textures</uri><name>AG06_7/leaf2</name></script></material>
+        <cast_shadows>false</cast_shadows>
+      </visual>
+      <visual name="leaf3">
+        <geometry><mesh><uri>model://textured_strawberry_trial/meshes/AG06_7.dae</uri><submesh><name>leaf3</name></submesh></mesh></geometry>
+        <material><script><uri>model://textured_strawberry_trial/materials/scripts</uri><uri>model://textured_strawberry_trial/materials/textures</uri><name>AG06_7/leaf3</name></script></material>
+        <cast_shadows>false</cast_shadows>
+      </visual>
+      <visual name="flower1">
+        <geometry><mesh><uri>model://textured_strawberry_trial/meshes/AG06_7.dae</uri><submesh><name>flower1</name></submesh></mesh></geometry>
+        <material><script><uri>model://textured_strawberry_trial/materials/scripts</uri><uri>model://textured_strawberry_trial/materials/textures</uri><name>AG06_7/flower1</name></script></material>
+        <cast_shadows>false</cast_shadows>
+      </visual>
+    </link>
+  </model>
+</sdf>

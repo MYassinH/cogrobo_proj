@@ -1,0 +1,22 @@
+# Local editor databases and machine-specific settings
+.vscode/
+.agents/
+.aws/
+.codex/
+.publish/
+
+# ROS 2 / colcon output and simulator runtime data
+strawberry_sim_ws/build/
+strawberry_sim_ws/install/
+strawberry_sim_ws/log/
+strawberry_sim_ws/run/
+strawberry_sim_ws/vendor/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Recorded data is kept outside the source repository
+*.db3
+*.mcap
+*.bag
