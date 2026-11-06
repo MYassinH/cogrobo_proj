@@ -1,0 +1,117 @@
+# Parameters for the flower vision nodes. Launch-file arguments override the
+# detector, model path, target frame, selection mode and output folders.
+
+flower_vision:
+  ros__parameters:
+    rgb_topic: /head_front_camera/rgb/image_raw
+    depth_topic: /head_front_camera/depth/image_raw
+    camera_info_topic: /head_front_camera/depth/camera_info
+    target_frame: world             # Gazebo world frame (static world -> odom from the sim launch)
+    max_rate_hz: 10.0               # camera runs at ~12 Hz wall time on the team machine
+    sync_slop_s: 0.05
+    tf_timeout_s: 1.0               # how long a frame may wait for its TF (wall seconds)
+    allow_latest_tf: false          # true = fall back to the newest TF (wrong poses while moving)
+    publish_tf: true
+    tf_prefix: flower_
+    publish_debug_image: true
+    image_qos_reliable: true        # PAL camera is RELIABLE; BEST_EFFORT starved on Cyclone DDS
+    detector: color                 # color | yolo
+    near: 0.45                      # ignore closer points: TIAGo's own arm shows at ~0.34 m
+    far: 1.6                        # ignore walls and the far bed
+    standoff_distance: 0.10         # pre-contact waypoint along the flower normal (m)
+    height_frame: world             # z-up frame for the height limits below
+    height:
+      min_m: 0.42                   # bed top is 0.37 m; flowers are 0.54-0.69 m
+      max_m: 1.2
+    color:
+      s_max: 70                     # HSV saturation upper bound for petals
+      v_min: 110                    # HSV value lower bound (shaded petals are ~120-200)
+      rgb_spread_max: 60
+      min_pixels: 12
+      depth_tolerance: 0.03
+      min_diameter: 0.012
+      max_diameter: 0.08
+      max_aspect: 4.0
+      merge_distance: 0.03
+      expected_diameter: 0.04       # mesh blossoms are 3.9-4.0 cm
+      prefilter_flat_max: 0.85      # fast first pass: drop white specks lying flat in their surroundings (floor)
+      coplanar_tolerance: 0.006
+    checks:                         # applied to every detection, any detector
+      max_surround_coplanar: 0.30   # tuned on Gazebo frames: real flowers <= 0.28, leaf-depth errors >= 0.31
+      coplanar_tolerance: 0.006
+      border_margin_px: 2           # blobs at the image edge are dropped if their surroundings can't be checked
+    yolo:
+      model_path: ""
+      confidence: 0.35
+      device: ""                    # "" = auto, "cpu", "0"
+      image_size: 640
+    pose:
+      depth_tolerance: 0.03
+      plane_threshold: 0.004
+      min_points: 15
+      ransac_iterations: 60
+      min_quality: 0.05
+    clearance:
+      length: 0.12                  # approach cylinder checked for obstacles (m)
+      radius: 0.02
+      skip: 0.012
+    tracker:
+      match_distance: 0.04
+      smoothing: 0.3
+      min_hits: 3
+      max_misses: 8
+      persist_out_of_view: true     # keep flowers that leave the view (flower map)
+
+flower_target_selector:
+  ros__parameters:
+    input_topic: /flower_vision/flowers
+    selection_mode: auto            # auto | manual (manual: only /flower_vision/select_id)
+    robot_frame: base_footprint
+    eligible_stages: ["open"]
+    min_hits: 3
+    max_blocking_points: 40
+    switch_margin: 0.1
+    max_age_s: 30.0
+    check_reachability: true        # uses MoveIt /compute_ik when available
+    ik_group: arm_torso
+    ik_link: arm_tool_link
+    tool_axis: x                    # arm_tool_link points along +X (tiago_description arm_tool_joint)
+    ik_timeout_s: 0.5
+    ik_recheck_distance: 0.05
+    ik_max_requests_per_cycle: 3
+    weights:
+      quality: 1.0
+      confidence: 1.0
+      distance: 1.0
+      facing: 1.0
+      clearance: 1.0
+      reachable: 2.0
+
+flower_vision_evaluator:
+  ros__parameters:
+    detections_topic: /flower_vision/detections
+    depth_topic: /head_front_camera/depth/image_raw
+    camera_info_topic: /head_front_camera/depth/camera_info
+    ground_truth_frame: world
+    ground_truth_csv: ""            # "" = data/flower_ground_truth_mesh.csv of this package
+    far: 1.6
+    match_gate: 0.05
+    report_period_s: 10.0
+    tf_timeout_s: 1.0
+    output_dir: ""                  # "" = ~/.ros/flower_vision_eval/<date_time>
+
+flower_dataset_recorder:
+  ros__parameters:
+    rgb_topic: /head_front_camera/rgb/image_raw
+    depth_topic: /head_front_camera/depth/image_raw
+    camera_info_topic: /head_front_camera/depth/camera_info
+    world_frame: world
+    ground_truth_csv: ""
+    output_dir: ""                  # "" = ~/flower_dataset/<date_time>
+    min_translation_m: 0.05
+    min_rotation_deg: 5.0
+    min_interval_s: 0.5
+    max_frames: 5000
+    save_frames_without_flowers: true
+    far: 1.6
+    tf_timeout_s: 1.0

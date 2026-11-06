@@ -11,6 +11,10 @@ strawberry_sim_ws/install/
 strawberry_sim_ws/log/
 strawberry_sim_ws/run/
 strawberry_sim_ws/vendor/
+log/
+
+# Unity crash dumps
+*.mem.*.blob
 
 # Python bytecode
 __pycache__/

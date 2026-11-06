@@ -28,18 +28,22 @@ def wait_result(node, future, timeout):
 
 
 def starting_flower():
-    path = Path(get_package_share_directory("strawberry_greenhouse_sim")) / "worlds/flower_ground_truth.csv"
+    path = Path(get_package_share_directory("strawberry_flower_vision")) / "data/flower_ground_truth_mesh.csv"
     with path.open(newline="", encoding="utf-8") as stream:
         for row in csv.DictReader(stream):
             if row["name"] == FLOWER:
-                return tuple(float(row[axis]) for axis in ("x", "y", "z"))
+                return tuple(float(row[axis]) for axis in ("x", "y", "z")), \
+                    tuple(float(row[axis]) for axis in ("nx", "ny", "nz"))
     raise RuntimeError(f"Missing {FLOWER} in {path}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", action="store_true", help="Execute the verified approach")
+    parser.add_argument("--standoff-m", type=float, default=0.15)
     args = parser.parse_args(rclpy.utilities.remove_ros_args(args=sys.argv)[1:])
+    if not 0.01 <= args.standoff_m <= 0.5:
+        parser.error("--standoff-m must be between 0.01 and 0.5 metres")
     rclpy.init()
     node = rclpy.create_node("strawberry_verify_reach")
     tf_buffer = Buffer()
@@ -61,14 +65,15 @@ def main():
             node.get_logger().error("Raised bed collision boxes are missing from MoveIt")
             return 1
 
-        world_x, world_y, world_z = starting_flower()
+        contact, normal = starting_flower()
         point = PointStamped()
-        point.header.frame_id = "world"
-        point.point.x, point.point.y, point.point.z = world_x, world_y, world_z
+        point.header.frame_id = "gazebo_world"
+        point.point.x, point.point.y, point.point.z = tuple(p + args.standoff_m * n for p, n in zip(contact, normal))
         deadline = time.monotonic() + 20.0
         while time.monotonic() < deadline and rclpy.ok():
             try:
-                transform = tf_buffer.lookup_transform("base_footprint", "world", rclpy.time.Time())
+                transform = tf_buffer.lookup_transform("base_footprint", "gazebo_world", rclpy.time.Time())
+                tool = tf_buffer.lookup_transform("base_footprint", "arm_tool_link", rclpy.time.Time())
                 break
             except Exception:
                 rclpy.spin_once(node, timeout_sec=0.2)
@@ -83,14 +88,11 @@ def main():
         target.ik_link_name = "arm_tool_link"
         target.pose_stamped.header.frame_id = "base_footprint"
         pose = target.pose_stamped.pose
-        pose.position.x = flower.x - 0.155
+        pose.position.x = flower.x
         pose.position.y = flower.y
         pose.position.z = flower.z
-        # Approach with the tool pointing forward, as in TIAGo's home pose.
-        pose.orientation.x = 0.697
-        pose.orientation.y = 0.029
-        pose.orientation.z = 0.716
-        pose.orientation.w = -0.002
+        # Match the position-only Servo approach: preserve the current orientation.
+        pose.orientation = tool.transform.rotation
         target.robot_state.is_diff = True
         target.avoid_collisions = True
         target.timeout.sec = 3
