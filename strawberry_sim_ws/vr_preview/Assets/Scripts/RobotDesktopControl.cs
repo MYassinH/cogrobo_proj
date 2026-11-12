@@ -14,7 +14,7 @@ public sealed class RobotDesktopControl : MonoBehaviour
         public bool enabled;
         public bool selectFlower;
         public bool stopFlowerApproach;
-        public bool startFlowerApproach, assisted;
+        public bool startFlowerApproach, assisted, alignNormal, mouseActive;
         public string requestMode;
         public int targetId = -1;
         public double targetLastSeen;
@@ -34,6 +34,7 @@ public sealed class RobotDesktopControl : MonoBehaviour
     public bool AssistedTargetReady { get; private set; }
     public Vector3 CursorTarget { get; private set; }
     public bool CursorActive { get; private set; }
+    public bool AlignmentEnabled { get; private set; }
     public float ToolSpeed = .06f;
     public float RotationSpeed => Mathf.Lerp(.05f, .60f, Mathf.InverseLerp(.01f, .15f, ToolSpeed));
     public string ActionDescription { get; private set; } = "Robot controls disabled";
@@ -71,6 +72,13 @@ public sealed class RobotDesktopControl : MonoBehaviour
     }
     public static string NextMode(string mode) => mode == "manual" ? "assisted" : mode == "assisted" ? "autonomous" : "manual";
     public void StopControls() { Stop(); }
+    public void ToggleAlignment()
+    {
+        // Update/OnApplicationFocus clear ControlEnabled before input on focus loss.
+        if (!ControlEnabled || !Connected || CurrentMode != "assisted" ||
+            PendingMode != "" || !AssistedTargetReady || !ServoReady) return;
+        AlignmentEnabled = !AlignmentEnabled;
+    }
     public void CycleMode()
     {
         if (!Connected || PendingMode != "") return;
@@ -89,7 +97,8 @@ public sealed class RobotDesktopControl : MonoBehaviour
     }
     public void SetAssistedTarget(int id, double seen, Vector3 position, Vector3 facing, bool valid)
     {
-        if (id != targetId || seen != targetLastSeen || !valid) dragging = false;
+        if (id != targetId || seen != targetLastSeen || !valid)
+        { dragging = false; AlignmentEnabled = false; }
         targetId = id; targetLastSeen = seen; tip = position; normal = facing.normalized;
         AssistedTargetReady = valid && normal.sqrMagnitude > .9f;
     }
@@ -103,6 +112,7 @@ public sealed class RobotDesktopControl : MonoBehaviour
     public void StopApproach()
     {
         if (!Connected) return;
+        AlignmentEnabled = false;
         Clear();
         command.enabled = false;
         command.stopFlowerApproach = true;
@@ -134,6 +144,7 @@ public sealed class RobotDesktopControl : MonoBehaviour
         if (AutomaticActive) { Stop(); return; }
         if (Input.GetKeyDown(KeyCode.C)) Toggle();
         if (Input.GetKeyDown(KeyCode.Space) || !Connected || !Application.isFocused) Stop();
+        if (Input.GetKeyDown(KeyCode.B)) ToggleAlignment();
         if (!ControlEnabled || Time.realtimeSinceStartup < nextSend) return;
         nextSend = Time.realtimeSinceStartup + .05f;
         Clear();
@@ -168,8 +179,10 @@ public sealed class RobotDesktopControl : MonoBehaviour
         command.speed = Mathf.Min(ToolSpeed, .06f);
         bool mouse = Input.GetMouseButton(0) && !PointerOverHud;
         bool keys = Input.GetKey(KeyCode.Z) || Input.GetKey(KeyCode.X);
-        CursorActive = AssistedTargetReady && ServoReady && (mouse || keys);
-        command.enabled = CursorActive;
+        CursorActive = AssistedTargetReady && ServoReady && mouse;
+        command.enabled = AssistedTargetReady && ServoReady && (mouse || keys || AlignmentEnabled);
+        command.alignNormal = AlignmentEnabled;
+        command.mouseActive = mouse;
         if (!mouse) dragging = false;
         if (mouse && !dragging && Camera.main != null)
         {
@@ -186,7 +199,7 @@ public sealed class RobotDesktopControl : MonoBehaviour
         command.planeTarget[0] = CursorTarget.z; command.planeTarget[1] = -CursorTarget.x; command.planeTarget[2] = CursorTarget.y;
         command.advance = Axis(KeyCode.Z,KeyCode.X);
         ActionDescription = !AssistedTargetReady ? "Select a reliable flower" :
-            !ServoReady ? "Waiting for arm Servo" : "Assisted: hold left mouse + drag; Z inward / X outward";
+            !ServoReady ? "Waiting for arm Servo" : "Drag sideways; Z inward / X outward; B alignment " + (AlignmentEnabled ? "ON" : "OFF");
     }
     private void Clear()
     {
@@ -194,6 +207,7 @@ public sealed class RobotDesktopControl : MonoBehaviour
         Array.Clear(command.toolLinear, 0, 3);
         Array.Clear(command.toolAngular, 0, 3);
         command.assisted = false; command.advance = 0;
+        command.alignNormal = command.mouseActive = false;
         CursorActive = false;
     }
     private void Send()
@@ -209,7 +223,7 @@ public sealed class RobotDesktopControl : MonoBehaviour
     }
     private void Stop()
     {
-        dragging = false; CursorActive = false;
+        dragging = false; CursorActive = false; AlignmentEnabled = false;
         if (!ControlEnabled) return;
         ControlEnabled = false;
         ActionDescription = "Robot controls disabled";

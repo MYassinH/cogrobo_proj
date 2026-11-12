@@ -59,7 +59,9 @@ public sealed class GreenhousePreview : MonoBehaviour
     {
         public bool active;
         public string reason;
-        public float alignmentDegrees, distance, lateralError, awayGain;
+        public float[] tipPosition;
+        public float alignmentDegrees, distance, lateralError, awayGain, approachGain;
+        public float lineTolerance = .025f;
     }
     [Serializable] private sealed class MotionData
     {
@@ -316,7 +318,14 @@ public sealed class GreenhousePreview : MonoBehaviour
         selectionMode = packet.selectionMode ?? "auto";
         motionState = packet.motion;
         assistanceState = packet.assistance;
-        if (motionState != null && motionState.tipPosition != null && motionState.tipPosition.Length == 3)
+        if (packet.controlMode == "assisted" && assistanceState != null &&
+            assistanceState.tipPosition != null && assistanceState.tipPosition.Length == 3)
+        {
+            // Use control-rate TF feedback instead of slower autonomous status.
+            toolPosition = ToUnity(assistanceState.tipPosition);
+            haveTool = true;
+        }
+        else if (motionState != null && motionState.tipPosition != null && motionState.tipPosition.Length == 3)
         {
             toolPosition = ToUnity(motionState.tipPosition);
             haveTool = true;
@@ -409,19 +418,45 @@ public sealed class GreenhousePreview : MonoBehaviour
             cursorLine.SetPosition(0,toolPosition); cursorLine.SetPosition(1,robotControl.CursorTarget);
         }
         if (!visible) return;
-        standoffMarker.transform.position = ToUnity(selected.standoff);
+        Vector3 guidePoint = ToUnity(selected.standoff);
+        if (AssistedMode && haveTool && selected.normal != null && selected.normal.Length == 3)
+        {
+            Vector3 n = ToUnity(selected.normal).normalized;
+            Vector3 center = ToUnity(selected.position);
+            // Use the same displayed tip for both endpoints. Filtering only
+            // the projection introduces axial lag and tilts the connector.
+            guidePoint = ClosestNormalPoint(toolPosition,center,n);
+        }
+        standoffMarker.transform.position = guidePoint;
+        standoffMarker.name = AssistedMode ? "Closest point on flower normal" : "Selected flower stand-off";
         bool inwardStage = motionState != null && (motionState.phase == "approaching" || motionState.phase == "reached");
         connectorLine.SetPosition(0, toolPosition);
-        connectorLine.SetPosition(1, ToUnity(inwardStage ? selected.position : selected.standoff));
-        approachLine.SetPosition(0, ToUnity(selected.standoff));
+        connectorLine.SetPosition(1, AssistedMode ? guidePoint : ToUnity(inwardStage ? selected.position : selected.standoff));
+        approachLine.SetPosition(0, guidePoint);
         approachLine.SetPosition(1, ToUnity(selected.position));
-        bool connectorActive = motionState != null && motionState.phase != null && (motionState.phase == "positioning" || motionState.phase == "approaching");
-        bool approachActive = motionState != null && motionState.phase == "approaching";
+        bool connectorActive = !AssistedMode && motionState != null && motionState.phase != null && (motionState.phase == "positioning" || motionState.phase == "approaching");
+        bool approachActive = !AssistedMode && motionState != null && motionState.phase == "approaching";
         connectorLine.startWidth = connectorLine.endWidth = connectorActive ? .004f : .002f;
         approachLine.startWidth = approachLine.endWidth = approachActive ? .004f : .002f;
-        connectorLine.sharedMaterial = GuideMaterial("connector", connectorActive ? Color.yellow : new Color(.2f, .65f, 1f));
+        float tolerance = assistanceState != null && assistanceState.lineTolerance > 0f &&
+            !float.IsNaN(assistanceState.lineTolerance) && !float.IsInfinity(assistanceState.lineTolerance)
+            ? assistanceState.lineTolerance : .025f;
+        Color connectorColor = AssistedMode ? AssistedConnectorColor(Vector3.Distance(toolPosition,guidePoint),tolerance) :
+            connectorActive ? Color.yellow : new Color(.2f, .65f, 1f);
+        connectorLine.sharedMaterial = GuideMaterial("connector",connectorColor);
         approachLine.sharedMaterial = GuideMaterial("inward approach", approachActive ? Color.yellow : new Color(0f, 1f, .5f));
     }
+
+    public static Vector3 ClosestNormalPoint(Vector3 tip, Vector3 center, Vector3 normal)
+    {
+        Vector3 n = normal.normalized;
+        return center+n*Vector3.Dot(tip-center,n);
+    }
+
+    public static Color AssistedConnectorColor(float lateralDistance, float tolerance)
+        => lateralDistance <= tolerance ? Color.blue : Color.red;
+
+    private void LateUpdate() { UpdateApproachMarker(); }
 
     private void RefreshFlowerColors()
     {
@@ -740,7 +775,7 @@ public sealed class GreenhousePreview : MonoBehaviour
             GUI.enabled = true;
             GUI.Label(new Rect(25,237,365,22), AssistedMode ? "Hold left mouse + drag: flower plane" :
                 robotControl.CurrentMode == "autonomous" ? "Select a flower, then press Start" : "Arrows: base | I/K J/L U/O: tool");
-            GUI.Label(new Rect(25,259,365,22), (AssistedMode ? "Z: inward | X: outward" : "Add Shift: rotate") + " | Servo: " + (robotControl.ServoReady ? "ready" : "waiting"));
+            GUI.Label(new Rect(25,259,365,22), (AssistedMode ? "Z inward | X outward | B " + (robotControl.AlignmentEnabled ? "ON" : "OFF") : "Add Shift: rotate") + " | Servo " + (robotControl.ServoReady ? "ready" : "waiting"));
             GUI.Label(new Rect(25,281,365,22), "Tool speed: " + robotControl.ToolSpeed.ToString("F2") + " m/s");
             robotControl.ToolSpeed = GUI.HorizontalSlider(new Rect(25,308,365,20), robotControl.ToolSpeed,.01f,.15f);
             GUI.Label(new Rect(25,331,365,22), robotControl.ActionDescription);
@@ -753,13 +788,13 @@ public sealed class GreenhousePreview : MonoBehaviour
             GUI.enabled = true;
             bool overlay = GUI.Toggle(new Rect(210,386,180,26),showGroundTruth,"Ground truth overlay");
             if (overlay != showGroundTruth) { showGroundTruth = overlay; RefreshFlowerColors(); }
-            GUI.Label(new Rect(25,421,365,22), "Blue: tip to stand-off | Green: flower normal");
+            GUI.Label(new Rect(25,421,365,22), AssistedMode ? "Connector: red outside / blue inside tolerance" : "Blue: tip to stand-off | Green: flower normal");
             string phase = motionState != null ? MotionLabel(motionState.phase) : "Waiting for motion controller";
             GUI.Label(new Rect(25,446,365,22), AssistedMode ? "Assisted: cursor plane / normal alignment" : "Approach: " + phase);
             GUI.Label(new Rect(25,470,365,46), AssistedMode && assistanceState != null ? assistanceState.reason :
                 motionState != null ? motionState.reason : "Select a flower first.", wrappedStatusStyle);
             if (AssistedMode && assistanceState != null && assistanceState.active)
-                GUI.Label(new Rect(25,516,365,25), "Alignment: " + assistanceState.alignmentDegrees.ToString("F1") + "° | away gain: " + assistanceState.awayGain.ToString("F2"));
+                GUI.Label(new Rect(25,516,365,25), "Error: " + assistanceState.alignmentDegrees.ToString("F1") + "° | side/inward gain: " + assistanceState.awayGain.ToString("F2") + "/" + assistanceState.approachGain.ToString("F2"));
             GUI.enabled = robotControl != null && robotControl.Connected && robotControl.CurrentMode == "autonomous" && robotControl.PendingMode == "" && !robotControl.AutomaticActive && !robotControl.FlowerModeEnabled;
             if (GUI.Button(new Rect(25,548,365,26), robotControl != null && robotControl.FlowerModeEnabled ? "Stop before retrying an approach" : "Start autonomous approach")) robotControl.StartAutonomous();
             GUI.enabled = robotControl != null && robotControl.Connected && (robotControl.FlowerModeEnabled || robotControl.AutomaticActive || robotControl.ControlEnabled);

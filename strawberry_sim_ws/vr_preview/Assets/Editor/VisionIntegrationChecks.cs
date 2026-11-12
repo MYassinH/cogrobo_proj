@@ -156,7 +156,7 @@ public static class VisionIntegrationChecks
             type.GetField("haveTool", Hidden).SetValue(preview, true);
             string locked = "{\"vision\":true,\"flowersFresh\":false,\"selectedFlowerId\":-1,\"flowers\":[]," +
                 "\"motion\":{\"phase\":\"positioning\",\"reason\":\"Test locked target\",\"trajectoryActive\":true," +
-                "\"tipPosition\":[0.1,0.2,0.3],\"target\":{\"id\":7,\"locked\":true,\"position\":[1,2,3],\"standoff\":[1,2,3.15]}}}";
+                "\"tipPosition\":[0.1,0.2,0.3],\"target\":{\"id\":7,\"locked\":true,\"position\":[1,2,3],\"normal\":[0,0,1],\"standoff\":[1,2,3.15]}}}";
             apply.Invoke(preview, new[] { JsonUtility.FromJson(locked, packetType) });
             Require(stand.activeSelf, "Occlusion hid the locked target guidance");
             LineRenderer connector = (LineRenderer)type.GetField("connectorLine", Hidden).GetValue(preview);
@@ -196,6 +196,34 @@ public static class VisionIntegrationChecks
             apply.Invoke(preview,new[]{JsonUtility.FromJson(locked,packetType)});
             Require(stand.activeSelf,"Assisted guides were hidden by the T toggle");
             Require(inward.sharedMaterial.shader.name=="Strawberry/GuidanceOverlay","Guidance uses an occluded/lit shader");
+            Require(Vector3.Distance(stand.transform.position,new Vector3(-2,.3f,1))<.00001f,
+                    "Assisted marker is not the closest point on the flower normal");
+            Require(GreenhousePreview.AssistedConnectorColor(.025f,.025f)==Color.blue &&
+                    GreenhousePreview.AssistedConnectorColor(.02501f,.025f)==Color.red &&
+                    GreenhousePreview.AssistedConnectorColor(.02499f,.025f)==Color.blue,
+                    "Connector must be red outside and blue inside the 25 mm tolerance");
+            for(int i=0;i<100;i++)
+            {
+                Vector3 movingTip=current+new Vector3(.0001f*i,.0007f*i,.0004f*i);
+                Vector3 projection=GreenhousePreview.ClosestNormalPoint(movingTip,Vector3.one,n);
+                Require(Mathf.Abs(Vector3.Dot(movingTip-projection,n))<.000001f,
+                        "Moving connector lost perpendicularity to the normal");
+            }
+            Require(connector.sharedMaterial.color==Color.red,"Distant assisted connector must render red");
+            type.GetField("toolPosition",Hidden).SetValue(preview,new Vector3(-1.99f,.3f,1));
+            type.GetMethod("UpdateApproachMarker",Hidden).Invoke(preview,null);
+            Require(connector.sharedMaterial.color==Color.blue,"Centred assisted connector must render blue");
+            type.GetField("toolPosition",Hidden).SetValue(preview,new Vector3(-1.98f,.3f,1));
+            type.GetMethod("UpdateApproachMarker",Hidden).Invoke(preview,null);
+            Require(connector.sharedMaterial.color==Color.red,"Leaving tolerance must restore red immediately");
+            string freshTip=locked.Replace("\"vision\":true", "\"vision\":true,\"controlMode\":\"assisted\",\"assistance\":{\"tipPosition\":[0.12,0.22,0.32]}");
+            apply.Invoke(preview,new[]{JsonUtility.FromJson(freshTip,packetType)});
+            Require(Vector3.Distance(connector.GetPosition(0),new Vector3(-.22f,.32f,.12f))<.000001f,
+                    "Assisted connector used the slower autonomous tip instead of fresh control feedback");
+            apply.Invoke(preview,new[]{JsonUtility.FromJson(freshTip.Replace("0.12,0.22,0.32","0.13,0.23,0.33"),packetType)});
+            Require(Vector3.Distance(connector.GetPosition(0),new Vector3(-.23f,.33f,.13f))<.000001f,
+                    "Assisted tip did not update between autonomous motion-state packets");
+            apply.Invoke(preview,new[]{JsonUtility.FromJson(locked,packetType)});
             // Exercise the real Unity event serializer on a private ephemeral port;
             // none of these packets reaches the running robot's command bridge.
             using (UdpClient receiver = new UdpClient(new IPEndPoint(IPAddress.Loopback,0)))
@@ -203,9 +231,25 @@ public static class VisionIntegrationChecks
                 receiver.Client.ReceiveTimeout=2000;
                 int port=((IPEndPoint)receiver.Client.LocalEndPoint).Port;
                 control.ReceiveConnection(true,port,true,false,false,"assisted","");
-                control.CycleMode();
+                control.SetAssistedTarget(7,10,current,n,true);
+                typeof(RobotDesktopControl).GetProperty("ControlEnabled").SetValue(control,true);
+                control.ToggleAlignment();
+                Require(control.AlignmentEnabled,"B did not enable alignment");
+                typeof(RobotDesktopControl).GetMethod("AssistedInput",Hidden).Invoke(control,null);
+                typeof(RobotDesktopControl).GetMethod("Send",Hidden).Invoke(control,null);
                 IPEndPoint source=null;
                 string wire=Encoding.UTF8.GetString(receiver.Receive(ref source));
+                Require(wire.Contains("\"alignNormal\":true") && wire.Contains("\"enabled\":true") &&
+                        wire.Contains("\"mouseActive\":false"),"B alignment needs a held translation input");
+                control.ToggleAlignment();
+                Require(!control.AlignmentEnabled,"B did not disable alignment");
+                control.ToggleAlignment();control.SetAssistedTarget(8,11,current,n,true);
+                Require(!control.AlignmentEnabled,"Changing targets retained alignment");
+                control.ToggleAlignment();control.StopControls();
+                Require(!control.AlignmentEnabled,"Stop retained the alignment latch");
+                while(receiver.Available>0)receiver.Receive(ref source);
+                control.CycleMode();
+                wire=Encoding.UTF8.GetString(receiver.Receive(ref source));
                 Require(wire.Contains("\"requestMode\":\"autonomous\"") && wire.Contains("\"enabled\":false") &&
                     wire.Contains("\"startFlowerApproach\":false"),"Mode selection serializer started motion");
                 control.ReceiveConnection(true,port,true,false,false,"autonomous","");

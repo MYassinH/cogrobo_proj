@@ -7,6 +7,7 @@ import json
 
 import rclpy
 from geometry_msgs.msg import TwistStamped
+from control_msgs.msg import JointJog
 from rclpy.node import Node
 from rclpy.executors import ExternalShutdownException
 from std_msgs.msg import Bool, String
@@ -14,6 +15,7 @@ from std_srvs.srv import SetBool, Trigger
 from action_msgs.srv import CancelGoal
 from rclpy.clock import Clock, ClockType
 from flower_assistance import ModeSwitch
+from assisted_protocol import decode_command,JOINT_NAMES
 
 
 INPUT_TIMEOUT = 0.20  # Wall seconds; still stops if the simulator clock pauses.
@@ -25,6 +27,10 @@ class CommandGate(Node):
     def __init__(self):
         super().__init__("strawberry_ee_command_gate")
         self.publisher = self.create_publisher(TwistStamped, "/strawberry/servo_twist", 10)
+        self.joint_publisher = self.create_publisher(JointJog,"/strawberry/servo_joint_jog",10)
+        self.assisted_atomic=None;self.assisted_atomic_seen=False;self.atomic_generated=-1.
+        self.output_route='twist';self.route_quiet=0
+        self.create_subscription(String,'/strawberry/assisted_command',self.on_assisted_atomic,10)
         self.ready_publisher = self.create_publisher(Bool, "/strawberry/servo_ready", 10)
         self.mode_publisher = self.create_publisher(Bool, "/strawberry/flower_control_enabled", 10)
         self.control_mode_publisher = self.create_publisher(String, "/strawberry/control_mode", 10)
@@ -121,9 +127,17 @@ class CommandGate(Node):
     def on_assisted_clutch(self, message):
         self.assisted_clutch, self.assisted_clutch_at = message.data, time.monotonic()
 
+    def on_assisted_atomic(self,message):
+        try:command=decode_command(message.data,time.monotonic())
+        except (ValueError,KeyError,TypeError):return
+        if command['generatedAt']<self.atomic_generated:return
+        self.atomic_generated=command['generatedAt']
+        self.assisted_atomic_seen=True;self.assisted_atomic=command
+
     def clear_inputs(self):
         self.last_twist = self.flower_twist = self.assisted_twist = None
         self.clutch = self.flower_clutch = self.assisted_clutch = False
+        self.assisted_atomic=None
         self.halt_remaining = 4
 
     def on_mode_request(self, message):
@@ -191,6 +205,7 @@ class CommandGate(Node):
         output = TwistStamped()
         output.header.stamp = self.get_clock().now().to_msg()
         output.header.frame_id = "base_link"
+        joint=JointJog();joint.header=output.header;joint.joint_names=list(JOINT_NAMES);joint.velocities=[0.]*7
         if self.flower_enabled:
             clutch, source_message = self.flower_clutch, self.flower_twist
             twist_at, clutch_at = self.flower_twist_at, self.flower_clutch_at
@@ -205,23 +220,44 @@ class CommandGate(Node):
         active = (not self.mode_switch.pending and self.servo_ready and not self.trajectory_active and clutch and source_message is not None
                   and now - twist_at < INPUT_TIMEOUT
                   and now - clutch_at < INPUT_TIMEOUT)
+        atomic_source=self.mode_switch.mode=='assisted' and self.assisted_atomic_seen and not self.flower_enabled
+        route='twist'
+        if atomic_source:
+            command=self.assisted_atomic
+            active=bool(command and command['enabled'] and now-command['receivedAt']<INPUT_TIMEOUT and
+                        now-command['generatedAt']<INPUT_TIMEOUT and not self.mode_switch.pending and
+                        self.servo_ready and not self.trajectory_active)
+            if active:
+                route=command['kind']
+                if route=='joint':joint.velocities=[float(v) for v in command['values']]
+                else:
+                    source_message=TwistStamped()
+                    source_message.twist.linear.x,source_message.twist.linear.y,source_message.twist.linear.z=map(float,command['values'][:3])
+                    source_message.twist.angular.x,source_message.twist.angular.y,source_message.twist.angular.z=map(float,command['values'][3:])
+        if active and route!=self.output_route:
+            self.output_route=route;self.route_quiet=2;self.halt_remaining=4
+        if self.route_quiet:
+            self.route_quiet-=1;active=False
         if active:
-            source = source_message.twist
-            values = (source.linear.x, source.linear.y, source.linear.z,
-                      source.angular.x, source.angular.y, source.angular.z)
-            active = any(abs(value) > 1e-6 for value in values)
-        if active:
+            if route=='twist':
+                source=source_message.twist
+                values=(source.linear.x,source.linear.y,source.linear.z,source.angular.x,source.angular.y,source.angular.z)
+                active=atomic_source or any(abs(value)>1e-6 for value in values)
+        if active and route=='twist':
             for part, limit in (("linear", MAX_LINEAR), ("angular", MAX_ANGULAR)):
                 vector = getattr(source, part)
                 magnitude = math.sqrt(vector.x ** 2 + vector.y ** 2 + vector.z ** 2)
                 scale = min(1.0, limit / magnitude) if magnitude else 1.0
                 target = getattr(output.twist, part)
                 target.x, target.y, target.z = vector.x * scale, vector.y * scale, vector.z * scale
-            self.halt_remaining = 4
+        if active:self.halt_remaining = 4
         publish = active or self.halt_remaining > 0
         if not active and self.halt_remaining > 0:
             self.halt_remaining -= 1
         if publish:
+            if not active:joint.velocities=[0.]*7
+            # Servo prioritises Twist, so clear the other input every cycle.
+            self.joint_publisher.publish(joint)
             self.publisher.publish(output)
         ready = Bool()
         ready.data = self.servo_ready and not self.trajectory_active

@@ -149,16 +149,32 @@ class ControlTest(unittest.TestCase):
         b=self.bridge; b.stop_controls()
         try:
             b.on_control_mode(String(data=json.dumps({'mode':'assisted','pending':''})))
-            p=self.packet(assisted=True,targetId=7,targetLastSeen=10.,planeTarget=[.1,1.3,.8],advance=1.,speed=.06)
+            p=self.packet(assisted=True,targetId=7,targetLastSeen=10.,planeTarget=[.1,1.3,.8],advance=1.,speed=.06,
+                          alignNormal=True,mouseActive=False)
             b.accept_command(p,('127.0.0.1',1234),time.monotonic())
             b.next_command=0.; b.poll_commands(); self.spin(.1)
             self.assertIsNone(b.command)
             self.assertTrue(self.assisted_inputs[-1]['enabled'])
             self.assertEqual(self.assisted_inputs[-1]['advance'],1.)
+            self.assertTrue(self.assisted_inputs[-1]['alignNormal'])
+            self.assertFalse(self.assisted_inputs[-1]['mouseActive'])
             self.spin(.15); b.poll_commands(); self.spin(.1)
             self.assertFalse(self.assisted_inputs[-1]['enabled'])
         finally:
             b.on_control_mode(String(data=json.dumps({'mode':'manual','pending':''})))
+
+    def test_assisted_alignment_flags_require_booleans_and_default_to_off(self):
+        b=self.bridge;b.stop_controls()
+        try:
+            b.on_control_mode(String(data=json.dumps({'mode':'assisted','pending':''})))
+            fields=dict(assisted=True,targetId=7,targetLastSeen=10.,planeTarget=[.1,1.3,.8],advance=0.,speed=.06)
+            for key in ('alignNormal','mouseActive'):
+                b.accept_command(self.packet(**fields,**{key:1}),('127.0.0.1',1234),time.monotonic())
+                self.assertIsNone(b.assisted_command)
+            b.accept_command(self.packet(**fields),('127.0.0.1',1234),time.monotonic())
+            self.assertFalse(b.assisted_command['alignNormal'])
+        finally:
+            b.stop_controls();b.on_control_mode(String(data=json.dumps({'mode':'manual','pending':''})))
 
     def test_mode_selection_never_starts_automatic_motion(self):
         b=self.bridge; b.stop_controls(); client=b.stop_flower_control

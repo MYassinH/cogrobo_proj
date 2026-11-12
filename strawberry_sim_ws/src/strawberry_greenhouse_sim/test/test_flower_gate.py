@@ -30,6 +30,9 @@ class FlowerGateTest(unittest.TestCase):
     def setUp(self):
         self.gate = object.__new__(gate_module.CommandGate)
         self.gate.publisher = Mock()
+        self.gate.joint_publisher=Mock()
+        self.gate.assisted_atomic=None;self.gate.assisted_atomic_seen=False;self.gate.atomic_generated=-1.
+        self.gate.output_route='twist';self.gate.route_quiet=0
         self.gate.ready_publisher = Mock()
         self.gate.mode_publisher = Mock()
         self.gate.control_mode_publisher = Mock()
@@ -88,3 +91,38 @@ class FlowerGateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_atomic_joint_route_clears_twist_and_cannot_replay_legacy_input():
+    import json,time
+    from std_msgs.msg import String
+    case=FlowerGateTest();case.setUp();gate=case.gate
+    gate.mode_switch.mode='assisted';gate.assisted_twist=None;gate.assisted_twist_at=gate.assisted_clutch_at=0.;gate.assisted_clutch=False
+    now=time.monotonic()
+    packet=dict(enabled=True,kind='joint',values=[.1]*7,receivedAt=now,generatedAt=now)
+    gate.on_assisted_atomic(String(data=json.dumps(packet)))
+    case.tick();assert list(gate.joint_publisher.publish.call_args.args[0].velocities)==[0.]*7
+    case.tick();case.tick()
+    assert list(gate.joint_publisher.publish.call_args.args[0].velocities)==[.1]*7
+    assert case.last_speed()==0.
+    # Even fresh legacy twists cannot override an expired atomic source.
+    gate.on_assisted_twist(twist(.08));gate.on_assisted_clutch(Bool(data=True))
+    gate.assisted_atomic['receivedAt']-=1.;case.tick()
+    assert list(gate.joint_publisher.publish.call_args.args[0].velocities)==[0.]*7
+    assert case.last_speed()==0.
+
+
+def test_atomic_route_handover_stops_both_sources_before_new_twist():
+    import json,time
+    from std_msgs.msg import String
+    case=FlowerGateTest();case.setUp();gate=case.gate
+    gate.mode_switch.mode='assisted';gate.assisted_twist=None;gate.assisted_twist_at=gate.assisted_clutch_at=0.;gate.assisted_clutch=False
+    now=time.monotonic();packet=dict(enabled=True,kind='joint',values=[.1]*7,receivedAt=now,generatedAt=now)
+    gate.on_assisted_atomic(String(data=json.dumps(packet)))
+    case.tick();case.tick();case.tick()
+    now=time.monotonic();packet.update(kind='twist',values=[.03,0.,0.,0.,0.,0.],receivedAt=now,generatedAt=now)
+    gate.on_assisted_atomic(String(data=json.dumps(packet)));case.tick()
+    assert list(gate.joint_publisher.publish.call_args.args[0].velocities)==[0.]*7 and case.last_speed()==0.
+    case.tick();case.tick()
+    assert list(gate.joint_publisher.publish.call_args.args[0].velocities)==[0.]*7
+    assert case.last_speed()==.03

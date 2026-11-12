@@ -1,54 +1,83 @@
 # Manual, assisted and autonomous control
 
-Unity's mode button and **M** cycle **Manual → Assisted → Autonomous → Manual**. The confirmed mode comes from the ROS command gate. A switch clears both input sources, publishes a stop, disables autonomous execution and waits for the execution owner to release the arm and restart Servo. A 0.25 s quiet interval prevents stale operator commands from resuming. Enable fresh manual/assisted input with C after switching.
+Unity's mode button and **M** cycle **Manual → Assisted → Autonomous → Manual**. Switching clears input, stops autonomous execution and waits for Servo ownership to return. Enable fresh operator control with **C**. Selecting Autonomous alone never starts motion.
 
 ## Operator controls
 
-Start the simulator and Unity in separate terminals from `strawberry_sim_ws`:
+From `strawberry_sim_ws`, in separate terminals:
 
 ```bash
 ./sim.sh gazebo --headless
 ./sim.sh unity
 ```
 
-Restart an older simulator and close the older viewer first; running processes retain their previous code.
+Rebuild with `./sim.sh build` and restart the simulator after controller changes. Close the older Unity player before reopening it; the launcher rebuilds the player when its source changes.
 
-| Mode | Input |
+| Control | Assisted behavior |
 | --- | --- |
-| Manual | C enables controls; arrows drive the base; I/K, J/L, U/O translate the tool; Shift rotates it. |
-| Assisted | Select a flower; press C; hold left mouse outside the HUD and drag for 2D tool movement; hold Z to advance; hold X to retreat. |
-| Autonomous | Choose a flower, then click **Start autonomous approach**. Choosing this mode alone does not start motion. |
+| C | Enable/disable robot controls |
+| Left mouse held outside the HUD + drag | Move sideways in a plane through the fingertip, perpendicular to the flower normal |
+| Z | Move inward toward the flower plane along its normal, at every lateral offset and orientation |
+| X | Retreat outward along the normal, at every lateral offset and orientation |
+| B | Toggle alignment of the tool's forward axis with the inward normal; stays active without mouse/Z/X |
+| Space | Stop and disable controls, including the B latch |
+| Tab | Request the next flower; selection clears the B latch |
 
-Space, C, losing focus or releasing the assisted mouse/keys stops manual/assisted movement. Space and the Stop button cancel autonomous execution. Camera controls remain R, right drag and WASD/Q/E. Base keyboard commands are available in Manual mode. Release/repress input after changing the flower. Mouse drag does not select another flower while assisted controls are enabled; disable C first to click a new marker, or use Tab.
+Release mouse/Z/X to stop their translation. B alignment remains active until B is pressed again, controls are stopped, the target changes, or focus/connection is lost. Returning to the viewer requires C, then B if alignment is wanted. B is initially off. Mouse drag cannot select another flower while controls are enabled; disable C before clicking a new marker, or use Tab.
 
-Assisted and autonomous guides are visible without T. In Manual mode, T toggles the target/guide display. Blue connects the physical contact tip to the 15 cm stand-off; green shows the flower-normal segment. Magenta is the assisted cursor goal. Unlit overlay materials keep these guides visible through the gripper, leaves and other geometry; they do not move the geometry or the target.
+Manual retains arrows for the base and I/K, J/L, U/O for tool translation (Shift for rotation). Camera controls remain R, right-drag and WASD/Q/E. Autonomous retains its explicit Start button.
 
-## Assisted motion
+## Shared-control geometry and resistance
 
-The target is the existing immutable perception lock in `gazebo_world`. Cursor motion is restricted to a plane perpendicular to its normal. Entering the mode preserves the current axial distance; Z/X explicitly change that distance. The 15 cm stand-off remains the visual reference. A drag starts relative to the current fingertip, so pressing the mouse does not snap to an unrelated screen point. The cursor-plane basis is anchored when dragging, including for views that see the work plane edge-on.
+The selected flower centre and outward normal remain locked in `gazebo_world`. The control point is the measured `flower_contact_tip` at the gripper finger fronts. For tip p, centre c and unit outward normal n, the signed axial distance is `s = dot(p-c,n)`. The closest point on the normal line is `q = c+s*n`; lateral offset is `r = p-q`.
 
-A proportional velocity controller turns tangent-plane cursor error into movement. It retains full movement toward the normal line and attenuates movement away by `1 / (1 + (lateral_distance / 0.025)^2)`: the away gain is 0.5 at 25 mm and 0.2 at 50 mm. This is software motion resistance; no physical force is sent to a mouse or haptic device.
+**There is no centring or orientation gate on Z/X and no automatic translation or stage handover.** Z/X always mean inward/outward. B correction continues during retreat; switch B off when retreat without rotation is preferred. Joint/collision/singularity limits still apply.
 
-While left mouse, Z or X is held, a bounded orientation controller aligns the tool's forward axis with the inward flower normal. Wrist translation compensates angular motion through the measured finger-front offset, holding the actual `flower_contact_tip`. Roll around the pointing axis is unconstrained. Z allows coarse inward repositioning while more than 5 cm from the flower. If lateral error is at least 15 mm or pointing error is at least 5 degrees, it slows to a stop at the 5 cm guard. Only an aligned, centred tool can enter the final approach zone. X holds the current orientation while retreating, so automatic alignment does not compete with escape motion.
+Mouse error is projected onto the sideways plane. A Cartesian PID produces a bounded velocity using P=4/s, I=0 and derivative damping D=0.1 on measured tip velocity. Integral starts disabled to avoid windup; the implementation supports conditional integration, a bounded integral and reset during resistance saturation. Mouse release clears the PID, including when B remains on. Tip velocity is estimated using simulation TF timestamps with 0.1 s smoothing.
 
-After Servo reports a joint-limit halt during a held gesture, automatic orientation pauses for that gesture. Mouse translation and coarse Z/X commands remain available under Servo's existing limits. Reposition, release all assisted input, then re-engage to retry alignment. Returning Servo status to zero alone does not resume the blocked rotation; this avoids halt/retry chatter. If a requested direction itself violates a robot limit, Servo still stops it.
+Only the outward radial component of mouse velocity is attenuated by:
 
-Servo slowdown/stop reasons (singularity, collision or joint limits) appear in the assisted status while input is held.
+```text
+g_line = 1 / (1 + (max(0, lateral_distance - 0.025) / 0.010)^2)
+```
 
-Assisted translation is capped at 0.06 m/s, regardless of a higher Manual slider value. Within 20 mm of the flower, inward speed is at most 0.005 m/s and tapers toward a 1 mm contact-plane margin. Cursor dragging alone commands no axial approach. Assistance does not command motion after input release, when input is older than 0.20 wall seconds, when its target ID/timestamp differs, when robot TF is stale, or when the corrected collision-scene heartbeat is lost. Bridge receipt timestamps prevent queued old ROS input from becoming fresh again.
+Inside 25 mm there is no lateral resistance. Moving toward the line or around it retains the corresponding command component. The outward gain is 0.8 at 30 mm, 0.5 at 35 mm, and about 0.308 at 40 mm. This same resistance applies at every axial distance, including near and at the flower plane. Assistance never attracts the tip to a fixed point.
 
-MoveIt Servo retains its collision, singularity and joint limits. A Cartesian command cannot guarantee reachability from every arm posture. The greenhouse models have no flower contact/force physics; the stop margin is geometric and retains any perception error.
+Inward resistance starts 50 mm before the contact margin. With `h = max(0, s-contact_margin)` and `t = clamp(h/0.05, 0, 1)`, the inward gain is `t*t*(3-2*t)`. Gain is 1 at 50 mm clearance, 0.5 at 25 mm, 0.104 at 10 mm and zero at the boundary. X is not attenuated by this gain. The overall tip translation limit is 0.06 m/s; inward speed within 20 mm of the margin is also capped at 0.005 m/s.
 
-## ROS interfaces
+The default contact margin is **2 mm**. A separate one-sided barrier bounds commanded inward velocity by twice the remaining available clearance per second, with a sampled-step bound. Available clearance subtracts a stopping reserve based on measured inward velocity, 0.20 s command latency plus TF age, and an assumed 0.10 m/s² deceleration. These are conservative initial controller assumptions, not a measured guarantee for every robot posture. Existing Servo smoothing, tracking and perception errors require independent physical-tip validation. The guard protects commanded motion relative to the estimated flower plane; plants have no contact/force physics.
 
-| Interface | Purpose |
+B uses **continuous task-priority joint control**. Its primary task contains fingertip XYZ velocity and two pointing rates; roll about the tool's forward axis is free. The seven arm joints therefore have two local null-space directions. A small constrained optimiser uses those directions to improve joint clearance, task singularity conditioning and directional movement effort toward the normal line (outside the tolerance) or flower centre (inside it). This changes posture without adding centring or automatic approach. B-only input holds the fingertip at its engagement position and corrects small integration/smoothing drift.
+
+The primary task is preserved in the velocity model. Task-scale optimisation searches the entire feasible interval, including intervals that exclude zero under acceleration limits; it does not assume that stopping is an admissible intermediate scale. It is uniformly slowed when joint bounds or the five-dimensional task singularity require it. The optimiser retains the existing 0.1 rad soft-limit margin, bounds joint speed at 0.35 rad/s and total tool angular speed at 0.20 rad/s, and regularises velocity changes. Large initial alignment errors are acquired more gently near a joint limit so that alignment does not consume all operator movement freedom. Small pointing corrections retain full gain to hold an already aligned tool.
+
+Three short predicted joint states must pass MoveIt collision queries. An approval expires after 0.15 wall seconds and is invalidated by target, input-gesture or excessive joint-state changes. Ordinary cursor-speed updates do not cancel an in-flight collision query or erase a still-valid approval. Each output cycle scales an approved joint-space ray against the latest requested speed, direction, outward radial limit, inward margin, pointing correction and joint clearance. It can slow a checked ray, but requires a fresh collision approval to change direction. A direction reversal stops the old ray immediately. Unapproved motion still produces zero joint commands. The original 0.20 s operator deadline is unchanged. The preview also rejects motion across the flower-plane margin, including nonlinear fingertip displacement during posture changes. This remains a local model and is not a global path/reachability guarantee.
+
+The gate selects the complete assisted command atomically, carrying the original operator receipt deadline. It sends either a Twist or a JointJog to Servo and clears the other input every cycle. Switching routes includes two zero-output cycles; stopping, timeout, mode changes and autonomous ownership stop both. Old diagnostic Twist messages cannot override a stale atomic command. Servo retains collision scaling, smoothing, joint position and velocity enforcement for JointJog. Because Servo's Cartesian singularity scaling is not applied to JointJog, the optimiser separately checks the actual five-dimensional task, with slowdown/halt thresholds 17/30 for motion toward a task singularity. No previous joint-limit latch permanently disables posture optimisation; it continuously recomputes feasible motion.
+
+The ROS controller exposes positive metre-valued parameters `line_tolerance` (0.025), `resistance_scale` (0.010), `resistance_distance` (0.05) and `contact_margin` (0.002).
+
+## Visual guidance and freshness
+
+In Assisted, cyan marks the continuously updated closest point on the normal line. The fingertip-to-normal connector is **blue at or within 25 mm**, and **red outside 25 mm**. It immediately returns to red on leaving the tolerance. The colour measures lateral distance only, independently of B, pointing error and axial distance. Green connects the projection to the flower centre. Both connector endpoints use the same displayed fingertip sample, keeping the connector perpendicular in 3D while moving. Assisted display/input uses the controller’s 20 Hz fingertip feedback; autonomous motion status remains a fallback rather than limiting cursor feedback to its slower publication rate. The projection is not filtered independently: doing that previously introduced axial lag and a tilted connector. The controller publishes its configured tolerance even when operator controls are idle, so the colour boundary follows the ROS parameter. There is no automatic centring, snapping or approach handover. Magenta shows the held mouse goal. Assisted/Autonomous guides are visible without T; Manual retains the T toggle. Autonomous still displays its fixed stand-off and staged connector.
+
+The HUD reports B state, pointing error, lateral/inward gains and Servo stop reasons. This is software motion resistance: a normal mouse receives no physical force feedback.
+
+Input older than 0.20 wall seconds, target-ID/timestamp mismatch, stale robot TF, loss of corrected collision-scene heartbeat, or autonomous ownership stops assisted output. The B state travels in every fresh operator packet; it cannot survive a lost operator stream as an independent motion source.
+
+## Interfaces
+
+| Interface | Content |
 | --- | --- |
-| `/strawberry/control_mode_request` (`std_msgs/String`) | Request `manual`, `assisted` or `autonomous`. |
-| `/strawberry/control_mode` (`std_msgs/String`, JSON) | Confirmed mode, pending transition and autonomous-enabled state. |
-| `/strawberry/assisted_input` (`std_msgs/String`, JSON) | Validated local cursor goal, Z/X direction, operator engagement and receipt time. |
-| `/strawberry/assisted_state` (`std_msgs/String`, JSON) | Guidance state, alignment, distance, lateral resistance and stop reason. |
-| `/strawberry/assisted_twist`, `/strawberry/assisted_clutch` | Dedicated assisted source, exclusively selected by the shared gate. |
-| `/strawberry/enable_flower_control` (`SetBool`) | Backward-compatible explicit autonomous start/stop; false restores Manual. |
+| `/strawberry/control_mode_request` | Request manual, assisted or autonomous |
+| `/strawberry/assisted_input` | Validated cursor, advance, `mouseActive`, `alignNormal`, target identity and original receipt timestamp |
+| `/strawberry/assisted_state` | Tip/projection, lateral and angular error, resistance gains, stopping reserve, B state and stop reason |
+| `/strawberry/assisted_command` | Atomic Twist/JointJog/stop selection with original input deadline |
+| `/strawberry/servo_joint_jog` | Gated continuous joint commands while B is enabled |
+| `/strawberry/servo_twist` | Gated Cartesian commands for Manual and B-off Assisted |
+| `/strawberry/assisted_twist`, `/strawberry/assisted_clutch` | Requested Cartesian diagnostics and legacy source compatibility |
+
+Older packets without `alignNormal` default to alignment off. Both new flags must be JSON booleans. Disabled/expired input resets tracking, fingertip hold and pending/approved joint motion.
 
 ## Verification
 
@@ -65,38 +94,60 @@ ROS_DOMAIN_ID=91 ROS_LOG_DIR="$PWD/run/ros_logs" python3 -m pytest -q \
 ./sim.sh test-assisted
 ```
 
-The full fixture uses ROS domain 93, Gazebo port 11365 and private UDP command/state ports 15098/15099. It first verifies the existing autonomous path and cancellation, then tests assisted retreat, a deliberately introduced manual tilt, normal alignment, tangent-plane movement, centering, slow inward motion, release, loss of the operator heartbeat and return to Manual. Physical motion deadlines use simulation time, with bounded wall-time fallbacks. Finger-front position is independently computed from `gripper_link` at z=-0.22875 m.
+The full fixture uses ROS domain 93, Gazebo port 11365 and UDP ports 15098/15099. It checks the existing autonomous sequence and cancellation, then assisted retreat, B-only alignment, tangent-plane motion, near-plane stopping, release, timeout and joint-limit recovery. It measures the physical finger front independently from `gripper_link`, rather than trusting controller feedback.
 
-Unity's `VisionIntegrationChecks.BuildAndRun` also checks the mode cycle, cursor plane, private UDP mode/start serialization and all plant mesh placements. Run with a graphics device (`-batchmode -force-glcore`, without `-nographics`) to execute the pixel test: the actual normal guide must render behind an opaque cube. Output is `run/assisted-guidance-render.png`.
+`VisionIntegrationChecks.BuildAndRun` builds the Unity player and checks B serialization without held translation, toggle/reset behavior, cursor geometry, moving perpendicular projection and red/blue tolerance feedback, mode/start packets, plant placement and guide rendering. Run with a graphics device (`-batchmode -force-glcore`, without `-nographics`) for the occlusion pixel test.
 
-Reports: `run/assisted-motion-result.json`, `run/staged-motion-result.json`, `run/assisted-ros-checks.log`, `run/assisted-unity-checks.log` and `run/assisted-unit-checks.log`.
+The controller tests exercise simultaneous resistance near the flower, ungated unaligned approach, tolerance, no unrequested translation, PID release/anti-windup, stopping reserve, 400 random normal orientations and a 10,000-step boundary hold. These analytical checks establish properties of the commanded velocity model, not a universal physical tracking guarantee.
 
-## Recorded validation (2026-11-02)
+## Earlier validation on 2026-11-09 (before the 15 mm update)
 
-The package checks report **87 passed**, and **12 isolated ROS checks passed**. Unity built the standalone viewer and passed mode-cycle, cursor-plane, real UDP mode/start serialization, duplicate-start prevention, geometry and rendered-guidance checks. The actual normal line produced **72 visible test pixels behind an opaque cube**.
+The build, **116 package checks** (including 38 focused controller checks), **13 isolated ROS checks**, Unity standalone build/integration/guide rendering and the complete isolated autonomous + assisted + joint-limit recovery fixture passed. The final receipt-expiry regression also verifies that delayed B packets retain the original bridge deadline.
 
-The final full fixture passed the original autonomous sequence, cancellation/occlusion checks and the following assisted checks:
-
-| Check | Measured |
+| Physical assisted measurement | Result |
 | --- | --- |
-| Retreat along normal (X) | 40.2368 mm |
-| Initial manual tilt | 1.8780 ° |
-| Pointing error after assisted alignment | 0.9991 ° |
-| Finger-front drift during alignment | 0.1306 mm |
-| Cursor-plane lateral displacement | 20.0728 mm |
-| Uncommanded axial displacement during cursor move | 0.2509 mm |
-| Final and minimum contact-plane margin during Z input | 1.6997 mm |
-| Drift after input release | 0.0000 mm |
-| Drift after operator heartbeat timeout | 0.0000 mm |
+| Normal retreat | 40.13 mm |
+| B-only pointing error after alignment | 0.994° |
+| Fingertip drift during alignment | 0.250 mm |
+| Sideways displacement | 20.16 mm |
+| Axial drift during that sideways move | 0.347 mm |
+| Near-flower sideways gain | 0.744, while inward gain remained below 0.02 |
+| Minimum clearance during maximum-speed approach/hold | 2.391 mm |
+| Drift after input release | 0.0131 mm |
+| Drift after heartbeat timeout | below 0.001 mm |
 
-Distances above use the independent physical finger-front transform and the frozen perception normal. They do not imply equal accuracy against a real flower. Servo can reduce speed according to robot limits; the test requires an actual four-centimetre retreat and uses simulation-time motion deadlines. It does not bypass any Servo collision, singularity or joint limit to obtain a pass.
+Recovery reproduced the shoulder limit, allowed inward translation while the blocked rotation stayed latched, and retried alignment after switching it off/on. The retry encountered another joint limit: successful recovery does not imply full alignment is reachable from that posture.
 
-## Joint-limit recovery regression
+Reports: `run/assisted-resistance-validation.json`, `run/assisted-resistance-live.log`, `run/assisted-resistance-unit.log`, `run/assisted-resistance-package-final.log`, `run/assisted-resistance-ros.log` and `run/assisted-resistance-unity.log`.
 
-A reported stuck posture had arm_2_joint at about 0.918 rad and pointing error about 49 degrees. The installed model's soft upper bound is 1.02083 rad; Servo's unchanged 0.1 rad margin makes its effective cutoff approximately 0.92083 rad. The automatic pointing correction increased that joint and caused Servo to halt the combined Cartesian command.
+## Earlier 15 mm connector and roll-only validation (2026-11-09)
 
-The regression fixture collision-checks a plan to the measured seven-joint posture in its isolated world. It reproduces the halt, checks that pointing correction remains paused during the same held gesture, verifies at least 20 mm of operator-requested inward repositioning outside the final 5 cm, confirms arm_2 moves away from its upper bound, then checks that releasing/re-engaging retries alignment. It does not require an infeasible local pointing correction to override a robot limit. Some arm postures can still require Manual repositioning or a different global posture, especially if another joint reaches its limit during centering.
+The ROS build, **132 package checks** (including 53 focused control/posture checks), **13 isolated ROS checks**, Unity player build and geometry/render/input integration checks passed. The Unity checks verify the exact 15 mm colour boundary, leaving/re-entering it, actual red/blue materials and perpendicularity over 100 moving tip positions.
 
-The first reproduced recovery moved inward 25.4 mm and reduced arm_2 from 0.917 to 0.816 rad, with the blocked angular command held at zero. Its separate report is `run/assisted-recovery-result.json`. The full `test-assisted` fixture now includes this regression after the ordinary autonomous and assisted checks. Run `python3 scripts/test_assisted_flower_control.py --recovery-only` from a sourced workspace to isolate it.
+The isolated live approach checks passed: B-only alignment reached 0.990°, alignment moved the fingertip 0.167 mm, sideways movement reached 20.06 mm with 0.297 mm axial drift, and maximum-speed approach/hold retained a minimum 2.404 mm plane clearance. Near-flower sideways gain was 0.736 while the inward gain remained below 0.02. Release drift was 0.0041 mm and timeout drift 0.0013 mm.
 
-Final recovery validation: **90 package checks**, **12 isolated ROS checks**, the Unity build/pixel checks, and the combined autonomous + assisted + recovery fixture passed. In the measured-posture regression, axial distance decreased from 144.90 to 119.52 mm while automatic rotation stayed paused, and arm_2 decreased from 0.9169 to 0.8167 rad. Re-engagement retried alignment, reducing pointing error from 47.56° to 43.55°, before a further joint-limit pause. This last pause is explicitly recorded as `alignment_limit_after_retry`; the regression verifies recovery and retry, not guaranteed full normal alignment from an arbitrary constrained posture.
+The separately rerun shoulder-posture regression passed using `collision_checked_roll`, rather than requiring the former joint-limit halt. Minimum joint clearance increased from 0.00394 to 0.01408 rad during initial roll preparation, with about 0.8 mm fingertip displacement. It then allowed more than 25 mm of operator-requested inward movement while pointing error decreased from 45.45° to 41.16°. Re-engagement reduced pointing error further to 37.64° without another joint-limit latch in that check. This verifies improved local recovery; it does not establish complete alignment from the constrained posture.
+
+Reports: `run/assisted-15mm-validation.json`, `run/assisted-15mm-live.log`, `run/assisted-15mm-recovery.log`, `run/assisted-15mm-unit.log`, `run/assisted-15mm-package-final.log`, `run/assisted-15mm-ros.log` and `run/assisted-15mm-unity.log`.
+
+## Earlier continuous whole-arm validation (2026-11-09)
+
+The final build, **152 package checks** (including 73 focused control, protocol, kinematics and optimiser checks), **14 isolated ROS checks**, and the complete fresh autonomous + assisted + recovery fixture passed. The ROS checks exercise real Twist/JointJog source handovers, command expiry, mode changes and autonomous ownership. The numerical checks verify the two-dimensional null space, primary-task equality, joint bounds, continuous cost reduction while holding the tip/axis, the flower-plane preview guard, collision-approval freshness, and separate large-error acquisition versus small-error normal holding.
+
+During a three-second B-only hold, maximum arm-joint movement was **0.02092 rad (1.20°)** while independent physical fingertip drift was **0.0826 mm** and final pointing error **0.0650°**. B-only initial alignment reached 0.970° before the continuous hold, with 0.103 mm fingertip drift. Mouse movement reached 20.56 mm with 0.242 mm axial drift. Maximum-speed approach/hold retained **2.588 mm** minimum plane clearance. Input release and heartbeat timeout both stopped motion, with measured subsequent drift below 0.001 mm. The 15 mm red/blue feedback and both resistance effects remain in place.
+
+The shoulder-limit regression used `continuous_nullspace`: minimum joint clearance increased from 0.00269 to 0.01294 rad during posture preparation, then to 0.04281 rad while allowing **25.40 mm** of inward operator movement. Pointing error decreased from 43.79° to 39.91° during that movement, then to 34.63° on re-engagement without a joint-limit latch. Full alignment at that constrained distant position is still not established; the optimiser improves local freedom while respecting reachability.
+
+Reports: `run/continuous-posture-validation.json`, `run/continuous-posture-live-final.log`, `run/continuous-posture-unit-final.log`, `run/continuous-posture-package-final.log` and `run/continuous-posture-ros.log`.
+
+## Cursor continuity and response validation (2026-11-09)
+
+A read-only recording of operator cursor movement found zero commands in 113/452 B-on samples (25%) even though Servo reported no warning. The task-scale search incorrectly assumed scale zero was feasible under acceleration bounds; a deterministic replay found a feasible 0.23–0.68 interval that the previous solver rejected. Ordinary cursor updates also discarded valid collision approvals. Both cases now have regression tests. The task-scale LP searches the whole interval, and cached approved rays are slowed/rechecked against the latest cursor command while fresh collision queries run at control rate. A 0.1 mm/s numerical tolerance is allowed in the radial velocity comparison. Target/gesture changes, reversal, expiry, model mismatch and control stop remain separate stop conditions.
+
+The cursor proportional gain is now 4/s, with the same 0.06 m/s maximum assisted tip speed. The lateral resistance scale is 10 mm beyond the unchanged 15 mm tolerance: outward gains are 0.8 at 20 mm, 0.5 at 25 mm and 0.308 at 30 mm. Moving toward the normal line retains its requested component. The viewer uses fresh assisted fingertip feedback every control cycle rather than waiting for the slower autonomous status.
+
+The build, **163 package checks** (including 84 focused checks), **14 isolated ROS checks**, Unity player build/render/control checks and the complete fresh autonomous + assisted + recovery fixture passed. Unity tests specifically update assisted tip feedback between unchanged autonomous status packets.
+
+Constant-speed and exponentially changing cursor replays had **zero stop frames after startup**. The live test moves a cursor goal continuously at 10 mm/s with a 10 mm lead, then measures emitted joint commands after the initial settling window: **0% zero-command samples**, longest zero gap **0 s**. The physical fingertip moved across the plane with normal pointing retained. Continuous-posture hold drift was 0.0598 mm; minimum plane clearance during maximum-speed approach/hold was **2.480 mm**. The near-flower sideways gain was 0.310 while inward slowdown remained active. Release, heartbeat timeout and the shoulder-limit recovery check passed. These results cover the measured fixture, rather than guaranteeing identical tracking in every constrained posture.
+
+Reports: `run/smooth-cursor-validation.json`, `run/smooth-cursor-live.log`, `run/smooth-cursor-unit-final.log`, `run/smooth-cursor-package.log`, `run/smooth-cursor-ros.log` and `run/smooth-cursor-unity.log`.

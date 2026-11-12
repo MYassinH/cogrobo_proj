@@ -29,6 +29,8 @@ def monitor():
     from tf2_ros import Buffer,TransformListener
     sys.path.insert(0,str(ROOT/'src/strawberry_greenhouse_sim/scripts'))
     from flower_geometry import rotate
+    from flower_posture import ArmPosture
+    posture_model=ArmPosture((ROOT/'vr_preview/robot_description.urdf').read_text())
     rclpy.init();node=rclpy.create_node('assisted_joint_limit_recovery_fixture',parameter_overrides=[Parameter('use_sim_time',value=True)])
     buffer=Buffer();listener=TransformListener(buffer,node);state={}
     for topic,key in [('/strawberry/control_mode','mode'),('/strawberry/flower_motion_state','motion'),('/strawberry/assisted_state','assist')]:
@@ -91,32 +93,47 @@ def monitor():
             axial=sum((a-b)*c for a,b,c in zip(tip,center,normal))
             lateral=math.sqrt(sum((a-b-axial*c)**2 for a,b,c in zip(tip,center,normal)))
             angle=math.degrees(math.acos(max(-1.,min(1.,-sum(a*b for a,b in zip(rotate(q,(0.,0.,-1.)),normal))))))
-            return {'tip':tip,'distance':axial,'lateral':lateral,'angle':angle,'q2':state['joints']['arm_2_joint']}
-        def drive(advance,seconds,predicate,cursor=None):
+            q=[state['joints'][name] for name in posture_model.names]
+            return {'tip':tip,'distance':axial,'lateral':lateral,'angle':angle,'q2':state['joints']['arm_2_joint'],
+                    'joint_margin':float(min(posture_model.margins(q)))}
+        def drive(advance,seconds,predicate,cursor=None,align=True):
             end=node.get_clock().now().nanoseconds/1e9+seconds;wall=time.monotonic()+max(30.,seconds*5);next_send=0.
             while time.monotonic()<wall and node.get_clock().now().nanoseconds/1e9<end:
                 rclpy.spin_once(node,timeout_sec=.01);p=pose()
                 if time.monotonic()>=next_send:
                     operator.publish(String(data=json.dumps({'enabled':True,'planeTarget':cursor or p['tip'],'advance':advance,
-                        'speed':.03,'targetId':target['id'],'targetLastSeen':target['lastSeen'],'receivedAt':time.monotonic()})))
+                        'speed':.03,'targetId':target['id'],'targetLastSeen':target['lastSeen'],'receivedAt':time.monotonic(),
+                        'alignNormal':align,'mouseActive':cursor is not None})))
                     next_send=time.monotonic()+.05
                 if predicate(p):return p
             return pose()
         request_mode.publish(String(data='assisted'))
         assert wait(lambda:state.get('mode',{}).get('mode')=='assisted' and not state['mode'].get('pending'),5)
         result['seed_pose']=pose()
-        blocked=drive(0.,10,lambda p:state.get('assist',{}).get('alignmentPaused',False))
-        assert state.get('assist',{}).get('alignmentPaused'), 'The reported joint-limit halt was not reproduced'
+        seed=result['seed_pose']
+        blocked=drive(0.,15,lambda p:state.get('assist',{}).get('postureActive',False) and
+                      (p['q2']<seed['q2']-.01 or p['angle']<seed['angle']-3.))
+        optimized=not state.get('assist',{}).get('alignmentPaused',False)
+        if optimized:
+            assert blocked['q2']<seed['q2']-.005 or blocked['angle']<seed['angle']-3.,'Posture optimisation made no recovery progress'
+            assert math.dist(blocked['tip'],seed['tip'])<.008,'Posture optimisation moved the fingertip'
+        else:
+            assert state.get('assist',{}).get('alignmentPaused'), 'The reported joint-limit halt was not reproduced'
+        result['recovery_mechanism']='continuous_nullspace' if optimized else 'joint_limit_latch'
         result['blocked_pose']=blocked
         escaped=drive(1.,8,lambda p:p['distance']<blocked['distance']-.025)
         result['escaped_pose']=escaped
         assert escaped['distance']<blocked['distance']-.02,'Joint-limit recovery did not allow operator repositioning'
-        assert escaped['q2']<blocked['q2']-.02,'Recovery did not move the shoulder away from its upper limit'
-        assert state['assist'].get('alignmentPaused'),'Blocked rotation resumed during the same gesture'
-        assert math.hypot(*state['angular'])<1e-6,'Automatic rotation fought operator recovery'
-        assert escaped['distance']>.05,'Unaligned recovery entered the final approach zone'
+        if optimized:
+            assert escaped['joint_margin']>.0005,'Optimised recovery reached a Servo joint cutoff'
+            assert escaped['angle']<blocked['angle']-2.,'Optimised recovery failed to continue pointing correction'
+        else:
+            assert escaped['q2']<blocked['q2']-.02,'Recovery did not move the shoulder away from its upper limit'
+            assert state['assist'].get('alignmentPaused'),'Blocked rotation resumed during the same gesture'
+            assert math.hypot(*state['angular'])<1e-6,'Automatic rotation fought operator recovery'
+        # Retry is explicit B off/on, rather than releasing translation keys.
         release();before=pose()
-        retried=drive(0.,8,lambda p:p['angle']<before['angle']-5.)
+        retried=drive(0.,10,lambda p:p['angle']<before['angle']-5.)
         result['retry_pose']=retried
         # A local Servo correction cannot guarantee a globally reachable posture.
         # Verify that retry resumes, while keeping any subsequent safety halt.

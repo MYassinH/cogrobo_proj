@@ -221,13 +221,16 @@ class VrStateBridge(Node):
         assisted_input = None
         if assisted:
             try:
+                align=packet.get('alignNormal',False); mouse=packet.get('mouseActive',True)
+                if type(align) is not bool or type(mouse) is not bool: return
                 point=packet['planeTarget']
                 if not isinstance(point,list) or len(point)!=3 or not all(math.isfinite(float(v)) for v in point): return
                 advance,speed,seen=float(packet['advance']),float(packet['speed']),float(packet['targetLastSeen'])
                 if not all(math.isfinite(v) for v in (advance,speed,seen)) or not -1<=advance<=1 or not .005<=speed<=.15: return
                 if type(packet['targetId']) is not int: return
                 assisted_input={'enabled':packet['enabled'],'planeTarget':point,'advance':advance,'speed':speed,
-                                'targetId':packet['targetId'],'targetLastSeen':seen,'receivedAt':now}
+                                'targetId':packet['targetId'],'targetLastSeen':seen,'receivedAt':now,
+                                'alignNormal':align,'mouseActive':mouse}
             except (ValueError,TypeError,KeyError): return
         if select:
             flower_id = packet.get("flowerId")

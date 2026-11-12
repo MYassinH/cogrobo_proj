@@ -22,7 +22,9 @@ In the standalone viewer:
 | M or mode button | Cycle Manual → Assisted → Autonomous; switching stops old input |
 | C or Enable robot controls button | Enable/disable Manual or Assisted input |
 | Hold left mouse + drag (Assisted) | Move across the plane perpendicular to the locked flower normal |
-| Z / X (Assisted) | Advance / retreat along the flower normal |
+| Z / X (Assisted) | Advance / retreat along the flower normal; increasing inward resistance near the flower |
+| B (Assisted) | Toggle normal alignment with continuous shoulder/elbow/wrist posture optimisation |
+| Assisted connector colour | Red outside 25 mm; blue at/inside 25 mm. Outward gain is 0.8 at 30 mm and 0.5 at 35 mm; green remains the flower-normal line |
 | Start autonomous approach button | Explicitly start the selected autonomous approach |
 | Arrow keys | Drive base (0.08 m/s, 0.30 rad/s) |
 | I/K, J/L, U/O | Tool translation along base X/Y/Z (default 0.06 m/s) |

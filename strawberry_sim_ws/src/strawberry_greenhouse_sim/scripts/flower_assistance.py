@@ -11,7 +11,7 @@ MODES = ("manual", "assisted", "autonomous")
 
 @dataclass
 class AlignmentRecovery:
-    """Do not repeat a blocked automatic rotation throughout an operator gesture."""
+    """Latch a blocked rotation until alignment is explicitly switched off/on."""
     engaged: bool = False
     paused: bool = False
 
@@ -23,7 +23,7 @@ class AlignmentRecovery:
         if not engaged or not self.engaged:
             self.paused = False
         self.engaged = engaged
-        return not self.paused
+        return engaged and not self.paused
 
 
 @dataclass
@@ -59,13 +59,41 @@ def limited(v, limit):
     return tuple(scale*x for x in v)
 
 
-def assisted_velocity(tip, wrist, wrist_q, center, normal, cursor, advance, speed, alignment_enabled=True):
-    """Return wrist twist plus feedback; never autonomously advance toward contact.
+@dataclass
+class CursorPID:
+    """Cartesian cursor tracking with derivative on measured motion.
 
-    Cursor error drives only tangent-plane translation. Outward radial commands
-    are damped; inward commands retain full speed. Coarse Z movement stops 5 cm
-    from the flower until centred and aligned; final motion tapers toward 1 mm.
-    The wrist translation compensates the tip's rotation-induced velocity.
+    Integral is disabled by default. Conditional integration prevents windup
+    against velocity saturation; resistance-limited axes must also be reset.
+    """
+    kp: float = 4.
+    ki: float = 0.
+    kd: float = .1
+    integral: tuple = (0., 0., 0.)
+
+    def reset(self):
+        self.integral = (0., 0., 0.)
+
+    def velocity(self, error, measured_velocity, dt, speed):
+        dt = min(.1, max(0., dt))
+        candidate = limited(tuple(i+e*dt for i,e in zip(self.integral,error)), .02)
+        raw = tuple(self.kp*e+self.ki*i-self.kd*v
+                    for e,i,v in zip(error,candidate,measured_velocity))
+        if norm(raw) <= speed:
+            self.integral = candidate
+        return limited(raw, speed)
+
+
+def assisted_velocity(tip, wrist, wrist_q, center, normal, cursor, advance, speed,
+                      alignment_enabled=False, *, mouse_active=True, pid=None,
+                      measured_velocity=(0., 0., 0.), dt=.05, latency=.20,
+                      line_tolerance=.025, resistance_scale=.010,
+                      resistance_distance=.05, contact_margin=.002):
+    """Independent lateral and axial resistance, with a one-sided tip barrier.
+
+    No centring/orientation gate and no automatic translation. The stopping
+    reserve accounts conservatively for measured inward speed and latency;
+    downstream Servo tracking still needs validation against the physical tip.
     """
     n = unit(normal)
     speed = min(.06,max(.005,float(speed)))
@@ -74,13 +102,23 @@ def assisted_velocity(tip, wrist, wrist_q, center, normal, cursor, advance, spee
     radial = tuple(a-axial*b for a,b in zip(delta,n))
     error = tuple(a-b for a,b in zip(cursor,tip))
     axial_error = dot(error,n)
-    planar = limited(tuple(3.*(a-axial_error*b) for a,b in zip(error,n)),speed)
+    error = tuple(a-axial_error*b for a,b in zip(error,n))
+    measured_axial = dot(measured_velocity,n)
+    measured_planar = tuple(v-measured_axial*a for v,a in zip(measured_velocity,n))
+    pid = pid if pid is not None else CursorPID()
+    if mouse_active:
+        planar = pid.velocity(error,measured_planar,dt,speed)
+    else:
+        pid.reset()
+        planar = (0.,0.,0.)
     radius = norm(radial)
-    damping = 1./(1.+(radius/.025)**2)
+    damping = 1./(1.+(max(0.,radius-line_tolerance)/resistance_scale)**2)
     if radius > 1e-8:
         away_axis = tuple(v/radius for v in radial)
         away = max(0.,dot(planar,away_axis))
         planar = tuple(v-away*(1.-damping)*a for v,a in zip(planar,away_axis))
+        if away > 0. and damping < 1.:
+            pid.reset()  # Never accumulate a demand against software resistance.
     inward = tuple(-v for v in n)
     goal_q = pointing_orientation(wrist_q,inward)
     correction = multiply_quaternions(goal_q,(-wrist_q[0],-wrist_q[1],-wrist_q[2],wrist_q[3]))
@@ -88,24 +126,34 @@ def assisted_velocity(tip, wrist, wrist_q, center, normal, cursor, advance, spee
         correction = tuple(-v for v in correction)
     angle = 2.*math.atan2(norm(correction[:3]),max(0.,correction[3]))
     omega = limited(tuple(2.*angle*v/max(norm(correction[:3]),1e-12) for v in correction[:3]),.20)
-    # Retreat has priority over automatic pointing. Repositioning after a limit
-    # halt must not repeat the same blocked rotation alongside every user input.
-    if not alignment_enabled or advance < 0:
+    if not alignment_enabled:
         omega = (0.,0.,0.)
-    final_ready = radius < .015 and angle < math.radians(5.)
-    clearance = .001 if final_ready else .05
+    clearance = contact_margin
+    h = max(0.,axial-clearance)
+    t = min(1.,h/resistance_distance)
+    approach_gain = t*t*(3.-2.*t)
+    closing_speed = max(0.,-measured_axial)
+    # 0.10 m/s² is a conservative starting deceleration for live validation.
+    reserve = closing_speed*max(0.,latency)+closing_speed**2/(2.*.10)
+    available = max(0.,h-reserve)
     axial_speed = 0.
-    if advance < 0:  # X retreat is available even when lateral/angle alignment is poor.
+    if advance < 0:
         axial_speed = speed*min(1.,-advance)
     elif advance > 0:
-        close_speed = .005*max(0.,min(1.,(axial-.001)/.019))
-        far_speed = .005+(speed-.005)*max(0.,min(1.,(axial-.02)/.03))
-        axial_speed = -min(close_speed if axial < .02 else far_speed,
-                           max(0.,(axial-clearance)/.15))*min(1.,advance)
-    tip_velocity = tuple(v+axial_speed*a for v,a in zip(planar,n))
+        inward_speed = speed*approach_gain*min(1.,advance)
+        # Blend the near-flower cap into the far speed instead of introducing
+        # a velocity jump when crossing the 20 mm region.
+        cap_t = min(1.,max(0.,(h-.02)/.03))
+        near_cap = .005+(speed-.005)*cap_t*cap_t*(3.-2.*cap_t)
+        inward_speed = min(inward_speed,near_cap*min(1.,advance))
+        # Continuous barrier plus a sampled-step bound; retreat is never gated.
+        axial_speed = -min(inward_speed,2.*available,available/max(dt,.05))
+    tip_velocity = limited(tuple(v+axial_speed*a for v,a in zip(planar,n)),speed)
     rotational = cross(omega,tuple(a-b for a,b in zip(tip,wrist)))
     wrist_velocity = tuple(v-r for v,r in zip(tip_velocity,rotational))
     return wrist_velocity,omega,{"distance":axial,"lateralError":radius,
         "alignmentDegrees":math.degrees(angle),"awayGain":damping,
-        "tipVelocity":list(tip_velocity),"inwardAllowed":final_ready,
-        "approachClearance":clearance,"alignmentPaused":not alignment_enabled or advance < 0}
+        "tipVelocity":list(tip_velocity),"inwardAllowed":available>0.,
+        "approachClearance":clearance,"alignmentPaused":not alignment_enabled,
+        "approachGain":approach_gain,"stoppingReserve":reserve,
+        "linePoint":[c+axial*a for c,a in zip(center,n)],"lineTolerance":line_tolerance}

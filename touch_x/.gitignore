@@ -1,0 +1,7 @@
+downloads/
+vendor/
+runtime/
+state/
+logs/
+check_input
+*.log

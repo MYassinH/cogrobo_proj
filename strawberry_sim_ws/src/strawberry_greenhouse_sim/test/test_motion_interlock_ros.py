@@ -147,3 +147,39 @@ def test_orphaned_goal_is_stopped_without_unlocking_manual_input():
         monitor.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+
+
+def test_atomic_joint_commands_are_exclusive_expire_and_obey_ownership():
+    from control_msgs.msg import JointJog
+    rclpy.init();gate=CommandGate();monitor=rclpy.create_node('atomic_assisted_gate_check')
+    executor=SingleThreadedExecutor();executor.add_node(gate);executor.add_node(monitor)
+    def start(_request,response):response.success=True;return response
+    monitor.create_service(Trigger,'/servo_node/start_servo',start)
+    joint=[];twists=[]
+    monitor.create_subscription(JointJog,'/strawberry/servo_joint_jog',joint.append,100)
+    monitor.create_subscription(TwistStamped,'/strawberry/servo_twist',twists.append,100)
+    pub=monitor.create_publisher(String,'/strawberry/assisted_command',10)
+    def spin(seconds):
+        end=time.monotonic()+seconds
+        while time.monotonic()<end:executor.spin_once(timeout_sec=.005)
+    def send(kind='joint',received=None):
+        now=time.monotonic();values=[.08]*7 if kind=='joint' else [.03,0.,0.,0.,0.,0.]
+        pub.publish(String(data=json.dumps(dict(kind=kind,values=values,enabled=True,
+                    receivedAt=now if received is None else received,generatedAt=now))))
+    try:
+        gate.servo_ready=True;gate.mode_switch.mode='assisted';spin(.2)
+        for _ in range(6):send();spin(.05)
+        assert joint and joint[-1].velocities==pytest.approx([.08]*7)
+        assert all(m.twist.linear.x==0. for m in twists)
+        for _ in range(5):send('twist');spin(.05)
+        assert list(joint[-1].velocities)==[0.]*7 and twists[-1].twist.linear.x==pytest.approx(.03)
+        send(received=time.monotonic()-1.);spin(.3)
+        assert list(joint[-1].velocities)==[0.]*7 and twists[-1].twist.linear.x==0.
+        gate.on_motion_state(String(data=json.dumps({'trajectoryActive':True,'session':'cd'*16,'goalId':''})))
+        for _ in range(4):send();spin(.05)
+        assert list(joint[-1].velocities)==[0.]*7 and twists[-1].twist.linear.x==0.
+        gate.on_motion_state(String(data=json.dumps({'trajectoryActive':False,'session':'cd'*16,'goalId':''})))
+        gate.on_mode_request(String(data='manual'));spin(.35)
+        assert list(joint[-1].velocities)==[0.]*7
+    finally:
+        executor.shutdown();gate.destroy_node();monitor.destroy_node();rclpy.shutdown()
