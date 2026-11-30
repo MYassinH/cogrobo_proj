@@ -213,7 +213,8 @@ public static class VisionIntegrationChecks
             type.GetField("toolPosition",Hidden).SetValue(preview,new Vector3(-1.99f,.3f,1));
             type.GetMethod("UpdateApproachMarker",Hidden).Invoke(preview,null);
             Require(connector.sharedMaterial.color==Color.blue,"Centred assisted connector must render blue");
-            type.GetField("toolPosition",Hidden).SetValue(preview,new Vector3(-1.98f,.3f,1));
+            // Move 30 mm from the normal to leave the 25 mm tolerance.
+            type.GetField("toolPosition",Hidden).SetValue(preview,new Vector3(-1.97f,.3f,1));
             type.GetMethod("UpdateApproachMarker",Hidden).Invoke(preview,null);
             Require(connector.sharedMaterial.color==Color.red,"Leaving tolerance must restore red immediately");
             string freshTip=locked.Replace("\"vision\":true", "\"vision\":true,\"controlMode\":\"assisted\",\"assistance\":{\"tipPosition\":[0.12,0.22,0.32]}");

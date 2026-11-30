@@ -76,8 +76,27 @@ def maximal_task_scale(N,primary,lower,upper,desired):
     return scale,best[:2] if z is None else z
 
 
+def cylinder_ray_scale(model, positions, offset, dq, normal, center, radius, horizon=.15):
+    """Only shorten an approved joint ray; verify actual nonlinear fingertip FK."""
+    p,_,_,_=task_geometry(model,positions,offset)
+    n=np.asarray(normal,dtype=float);n/=np.linalg.norm(n);center=np.asarray(center)
+    radial=p-center-n*float((p-center)@n)
+    bound=max(float(np.linalg.norm(radial)),radius-min(.0001,.004*radius))
+    q=np.asarray([positions[name] for name in model.names]);factor=1.
+    for _ in range(13):
+        safe=True
+        for t in (horizon/3.,2*horizon/3.,horizon):
+            state=dict(positions);state.update(zip(model.names,q+t*factor*dq))
+            pp,_,_,_=task_geometry(model,state,offset)
+            d=pp-center;radial=d-n*float(d@n)
+            if np.linalg.norm(radial)>bound+1e-9:safe=False;break
+        if safe:return factor
+        factor*=.5
+    return 0.
+
+
 def limit_approved_velocity(model,positions,offset,dq,requested_velocity,requested_omega,
-                            normal,center,tolerance,margin):
+                            normal,center,tolerance,margin,cylinder_radius=None,hemisphere_radius=None):
     """Scale a still-valid collision-approved ray against the latest request.
 
     Only slowing along an approved joint-space ray is allowed. New directions
@@ -85,7 +104,9 @@ def limit_approved_velocity(model,positions,offset,dq,requested_velocity,request
     while applying current outward/approach limits on every output cycle.
     """
     p,axis,J,_=task_geometry(model,positions,offset);_,wrist_J=model.pose(positions)
-    dq=np.asarray(dq);v=J[:3]@dq;wanted=np.asarray(requested_velocity);factor=1.
+    dq=np.asarray(dq).copy()
+    if cylinder_radius is not None or hemisphere_radius is not None:dq[np.abs(dq)<1e-10]=0.
+    v=J[:3]@dq;wanted=np.asarray(requested_velocity);factor=1.
     speed=np.linalg.norm(v);target_speed=np.linalg.norm(wanted);epsilon=.0001
     if speed>.001 and target_speed>.001 and np.dot(v,wanted)<.5*speed*target_speed:
         return np.zeros(7),0.
@@ -108,7 +129,29 @@ def limit_approved_velocity(model,positions,offset,dq,requested_velocity,request
         if value>0.:factor=min(factor,max(0.,(model.upper[i]-q[i])/(.1*value)))
         elif value<0.:factor=min(factor,max(0.,(model.lower[i]-q[i])/(.1*value)))
     factor=max(0.,min(1.,factor))
+    if cylinder_radius is not None and factor>0.:
+        factor*=cylinder_ray_scale(model,positions,offset,dq*factor,normal,center,cylinder_radius)
+    if hemisphere_radius is not None and factor>0.:
+        factor*=hemisphere_ray_scale(model,positions,offset,dq*factor,normal,center,hemisphere_radius,margin)
     return dq*factor,factor
+
+
+def hemisphere_ray_scale(model,positions,offset,dq,normal,center,radius,margin,horizon=.15):
+    """Check the curved cap and flower plane at actual nonlinear FK samples."""
+    p,_,_,_=task_geometry(model,positions,offset)
+    n=np.asarray(normal,dtype=float);n/=np.linalg.norm(n);center=np.asarray(center)
+    bound=max(float(np.linalg.norm(p-center)),radius-min(.0001,.004*radius))
+    floor=min(margin,float((p-center)@n))
+    q=np.asarray([positions[name] for name in model.names]);factor=1.
+    for _ in range(13):
+        safe=True
+        for t in (horizon/3.,2*horizon/3.,horizon):
+            state=dict(positions);state.update(zip(model.names,q+t*factor*dq))
+            pp,_,_,_=task_geometry(model,state,offset);d=pp-center
+            if np.linalg.norm(d)>bound+1e-9 or d@n<floor-1e-9:safe=False;break
+        if safe:return factor
+        factor*=.5
+    return 0.
 
 
 @dataclass
@@ -141,7 +184,7 @@ def posture_cost(model,state,offset,directions):
 
 
 def solve_posture(model,positions,offset,tip_velocity,pointing_omega,directions=(),previous=None,
-                  dt=.05,horizon=.15,max_joint_speed=.35,singularity_lower=17.,singularity_hard=30.,plane=None):
+                  dt=.05,horizon=.15,max_joint_speed=.35,singularity_lower=17.,singularity_hard=30.,plane=None,cylinder=None,hemisphere=None,joint_speed_scale=.3,max_angular_speed=.2):
     """Preserve tip XYZ and two pointing rates; optimise the remaining motion.
 
     The primary task is scaled uniformly only when joint/acceleration limits or
@@ -167,9 +210,18 @@ def solve_posture(model,positions,offset,tip_velocity,pointing_omega,directions=
     if length<.002:desired[:]=0.
     previous=np.zeros(7) if previous is None else np.asarray(previous)
     desired=.7*(N.T@previous)+.3*desired
-    limit=np.minimum(model.velocity*.3,max_joint_speed)
-    lower=np.maximum(-limit,np.clip((model.lower-q)/horizon,-limit,limit))
-    upper=np.minimum(limit,np.clip((model.upper-q)/horizon,-limit,limit))
+    if not 0.<joint_speed_scale<=1. or not (np.isfinite(max_joint_speed) and max_joint_speed>0.):
+        raise ValueError('Invalid joint speed scaling')
+    limit=np.minimum(model.velocity*joint_speed_scale,max_joint_speed)
+    lower_distance=model.lower-q;upper_distance=model.upper-q
+    if cylinder is not None or hemisphere is not None:
+        # A valid planner endpoint can lie beyond the posture controller's
+        # additional margin. Permit only inward recovery there; requiring the
+        # entire reserve in one horizon can make every motion infeasible.
+        lower_distance=np.minimum(lower_distance,0.)
+        upper_distance=np.maximum(upper_distance,0.)
+    lower=np.maximum(-limit,np.clip(lower_distance/horizon,-limit,limit))
+    upper=np.minimum(limit,np.clip(upper_distance/horizon,-limit,limit))
     # Acceleration limits are subordinate to the one-sided position limits.
     acceleration=.8*min(.1,max(.02,dt))
     lower=np.maximum(lower,np.minimum(previous-acceleration,upper))
@@ -189,7 +241,7 @@ def solve_posture(model,positions,offset,tip_velocity,pointing_omega,directions=
         factor=max(0.,min(1.,(singularity_hard-condition)/(singularity_hard-singularity_lower)))
         velocity*=factor;scale*=factor
     _,wrist_J=model.pose(positions)
-    factor=min(1.,.20/max(np.linalg.norm(wrist_J[3:]@velocity),1e-12))
+    factor=min(1.,max_angular_speed/max(np.linalg.norm(wrist_J[3:]@velocity),1e-12))
     velocity*=factor;scale*=factor
     max_tip_error=max_pointing_error=0.;path=[]
     for t in (horizon/3.,2.*horizon/3.,horizon):
@@ -219,6 +271,16 @@ def solve_posture(model,positions,offset,tip_velocity,pointing_omega,directions=
             velocity*=.5;scale*=.5
             path=[q+t*velocity for t in (horizon/3.,2.*horizon/3.,horizon)]
         if not safe:velocity[:]=0.;scale=0.;path=[q.copy() for _ in range(3)]
+    if cylinder is not None:
+        normal,center,radius=cylinder
+        factor=cylinder_ray_scale(model,positions,offset,velocity,normal,center,radius,horizon)
+        velocity*=factor;scale*=factor
+        path=[q+t*velocity for t in (horizon/3.,2*horizon/3.,horizon)]
+    if hemisphere is not None:
+        normal,center,radius,margin=hemisphere
+        factor=hemisphere_ray_scale(model,positions,offset,velocity,normal,center,radius,margin,horizon)
+        velocity*=factor;scale*=factor
+        path=[q+t*velocity for t in (horizon/3.,2*horizon/3.,horizon)]
     return JointSolution(velocity,q,tuple(path),float(scale),float(np.linalg.norm(N@(N.T@velocity))),
                          float(np.linalg.norm(J@velocity-scale*task)),condition,max_tip_error,max_pointing_error,
                          float(np.min(model.margins(path[-1]))))

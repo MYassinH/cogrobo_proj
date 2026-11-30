@@ -21,7 +21,7 @@ install(PROGRAMS scripts/verify_streams.py scripts/register_beds.py scripts/veri
   scripts/ee_command_gate.py scripts/home_greenhouse.py scripts/vr_state_bridge.py
   scripts/flower_transform.py scripts/flower_approach_controller.py scripts/flower_motion_controller.py scripts/flower_assisted_controller.py scripts/demo_flower_pose.py
   DESTINATION lib/${PROJECT_NAME})
-install(FILES scripts/flower_geometry.py scripts/flower_target.py scripts/flower_motion.py scripts/flower_assistance.py scripts/flower_posture.py scripts/flower_redundancy.py scripts/assisted_protocol.py DESTINATION lib/${PROJECT_NAME})
+install(FILES scripts/flower_geometry.py scripts/flower_target.py scripts/flower_motion.py scripts/flower_assistance.py scripts/flower_posture.py scripts/flower_redundancy.py scripts/assisted_protocol.py scripts/flower_preparation.py scripts/flower_workspace.py DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)

@@ -35,6 +35,7 @@ public sealed class GreenhousePreview : MonoBehaviour
         public bool locked;
         public double lastSeen;
         public float[] normal, standoff;
+        public float diameter;
     }
     [Serializable] private sealed class FrameData
     {
@@ -54,6 +55,16 @@ public sealed class GreenhousePreview : MonoBehaviour
         public MotionData motion;
         public string controlMode, modePending;
         public AssistanceData assistance;
+        public WorkspaceData workspace;
+    }
+    [Serializable] private sealed class WorkspaceData
+    {
+        public string shape;
+        public bool visible;
+        public int targetId;
+        public float radius, flowerDiameter;
+        public double targetLastSeen;
+        public float[] center, normal, entry;
     }
     [Serializable] private sealed class AssistanceData
     {
@@ -88,6 +99,16 @@ public sealed class GreenhousePreview : MonoBehaviour
         public float[] position, rotation, size, color;
     }
 
+    // The Quest capture cameras render this same live PC scene in every mode.
+    public bool QuestRobotStateFresh => haveBase && Time.realtimeSinceStartup-lastLivePacketAt<.5f;
+    public bool TryGetQuestCamera(out Vector3 position,out Quaternion rotation)
+    {
+        position=Vector3.zero;rotation=Quaternion.identity;
+        if(cameraMount==null || !robotVisualLinks.TryGetValue(cameraMount.link,out GameObject head) || !head.activeSelf) return false;
+        position=head.transform.TransformPoint(ToUnity(cameraMount.position));
+        rotation=Quaternion.LookRotation(head.transform.TransformDirection(ToUnity(cameraMount.forward)),head.transform.TransformDirection(ToUnity(cameraMount.up)));
+        return true;
+    }
     public int listenPort = 15045;
     public bool showAllPlants = true;
     public bool showFlowerTargets = false;
@@ -105,6 +126,8 @@ public sealed class GreenhousePreview : MonoBehaviour
     private GameObject standoffMarker;
     private MotionData motionState;
     private AssistanceData assistanceState;
+    private WorkspaceData workspaceState;
+    private FlowerHemisphereView hemisphereView;
     private GUIStyle wrappedStatusStyle;
     private GameObject cursorMarker;
     private LineRenderer cursorLine;
@@ -318,6 +341,7 @@ public sealed class GreenhousePreview : MonoBehaviour
         selectionMode = packet.selectionMode ?? "auto";
         motionState = packet.motion;
         assistanceState = packet.assistance;
+        workspaceState = packet.workspace;
         if (packet.controlMode == "assisted" && assistanceState != null &&
             assistanceState.tipPosition != null && assistanceState.tipPosition.Length == 3)
         {
@@ -456,7 +480,22 @@ public sealed class GreenhousePreview : MonoBehaviour
     public static Color AssistedConnectorColor(float lateralDistance, float tolerance)
         => lateralDistance <= tolerance ? Color.blue : Color.red;
 
-    private void LateUpdate() { UpdateApproachMarker(); }
+    private void LateUpdate()
+    {
+        UpdateApproachMarker();
+        WorkspaceData w=workspaceState;
+        FlowerData target=motionState!=null?motionState.target:null;
+        bool visible=AssistedMode && QuestRobotStateFresh && w!=null && w.visible &&
+            w.shape=="hemisphere" && target!=null && target.id==w.targetId &&
+            Math.Abs(target.lastSeen-w.targetLastSeen)<.00001 &&
+            w.center!=null && w.center.Length==3 && w.normal!=null && w.normal.Length==3 &&
+            w.radius>.002f && w.radius<=.20f && Mathf.Abs(w.radius-w.flowerDiameter)<.00001f;
+        if(visible && hemisphereView==null)
+            hemisphereView=new GameObject("Flower hemisphere constraint").AddComponent<FlowerHemisphereView>();
+        if(hemisphereView!=null)
+            hemisphereView.Display(visible?ToUnity(w.center):Vector3.zero,
+                visible?ToUnity(w.normal):Vector3.up,visible?w.radius:1f,visible);
+    }
 
     private void RefreshFlowerColors()
     {

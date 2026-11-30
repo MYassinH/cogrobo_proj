@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-23",
+  "files": [
+    {
+      "local": "hemisphere/simulation/flower_motion.py",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/flower_motion.py",
+      "baseline_sha256": "666b9a687ea93813d4270363d52ed0e2b695d131fa3f61ef48b0178226cc05f7",
+      "installed_sha256": "1b851cbe7ca9f7c541667f7b791e8228fcd526e04067cd12f1e2f5576ff0e9f2"
+    },
+    {
+      "local": "hemisphere/simulation/flower_assistance.py",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/flower_assistance.py",
+      "baseline_sha256": "3fceef74dba3e377061581043e998db842a4e19e059e4b83f3fe3a1f50fd5faf",
+      "installed_sha256": "8c3a1d977390c13d90e015dfd2389a4a199e0b5aa0d5a98b04c579ce6a70fe9f"
+    },
+    {
+      "local": "hemisphere/simulation/flower_redundancy.py",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/flower_redundancy.py",
+      "baseline_sha256": "6d5e5121a81a93efe7f5652a49f03cf01e66cb641bf12cad14025a3174daae49",
+      "installed_sha256": "82e5a9933e59adaacc9f8a5efff92c2c686146287373e8d0172762435b1ed081"
+    },
+    {
+      "local": "hemisphere/simulation/flower_assisted_controller.py",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/flower_assisted_controller.py",
+      "baseline_sha256": "3166b27e9565e57070dce7df3bfba4373ace2bb7c83b710d715dce4c038c326e",
+      "installed_sha256": "ae42dde08ad5c2ab8c67e4a0ced88eb282010a53532fc110e412f5a6c05f847e"
+    },
+    {
+      "local": "hemisphere/simulation/flower_motion_controller.py",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/flower_motion_controller.py",
+      "baseline_sha256": "f12ec9944dd83fafadec9cbd13342f1729d2a31f6f4f4e15bc60f7809d08a673",
+      "installed_sha256": "0e7391fcd2c5dd7f4a9c1bef483b3a8adcbf43c4342192b71c200e6446f556f0"
+    },
+    {
+      "local": "hemisphere/simulation/vr_state_bridge.py",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/vr_state_bridge.py",
+      "baseline_sha256": "08f5d74db178a086efdf16dd86d1136186e77eccab435bdbdb7867caee79745b",
+      "installed_sha256": "dfd0178e056e3eb2e52e867ad44ac15f59070cbb719e28e20648f52d76551dc5"
+    },
+    {
+      "local": "hemisphere/simulation/CMakeLists.txt",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/CMakeLists.txt",
+      "baseline_sha256": "c982e61fe29351c9002b74a4ba65b179227ec22d6bcc97dca86e08f5766d6b34",
+      "installed_sha256": "2a163b2a3edf1ee01d96ff7c40ff140aa5302bf18e07de4a2393298a774f01e9"
+    },
+    {
+      "local": "hemisphere/unity/GreenhousePreview.cs",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/vr_preview/Assets/Scripts/GreenhousePreview.cs",
+      "baseline_sha256": "5fefc5ce733de6bcba0d4694b2e50fc713ed7911a9dcc800e00e3eec37b5a4fa",
+      "installed_sha256": "96dc6930acc0cb4443c167858596d9f76380b84e5df060d81dba6824b231bbf7"
+    },
+    {
+      "local": "hemisphere/simulation/flower_workspace.py",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/flower_workspace.py",
+      "baseline_sha256": null,
+      "installed_sha256": "de45aa9fa3ee16751fb05d46c132f5cce9c4feb55a503bf02c04b15b1c55789b"
+    },
+    {
+      "local": "hemisphere/unity/FlowerHemisphereView.cs",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/vr_preview/Assets/Scripts/FlowerHemisphereView.cs",
+      "baseline_sha256": null,
+      "installed_sha256": "10db3a166e19c08781804be9f51e79faa83dde86941d3d0c3f590a04ac62754e"
+    },
+    {
+      "local": "hemisphere/unity/HemisphereIntegrationChecks.cs",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/vr_preview/Assets/Editor/HemisphereIntegrationChecks.cs",
+      "baseline_sha256": null,
+      "installed_sha256": "c6207d830e949dc9636ee701567dcaecd349813d03b14c017f87c9e086036a6d"
+    },
+    {
+      "local": "hemisphere/simulation/assisted_protocol.py",
+      "target": "/home/nurchools/cogrobo_proj/strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/assisted_protocol.py",
+      "baseline_sha256": "e1ac1a5f9d75b272b4406cf7267865b8805d096355920bc39d06e4156f43dbc5",
+      "installed_sha256": "e1a272794849efd21e6e9a3865648cdbf15cbd45ec3fb22d663019399aa2be28"
+    }
+  ]
+}

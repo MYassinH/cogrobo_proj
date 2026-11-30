@@ -1,0 +1,383 @@
+TOUCH X ASSISTED CONTROL
+Updated: 25 November 2026
+
+This optional adapter adds Touch X input and feedback through the existing
+simulation command gateway and Assisted controller. A default-off postureOnly
+input option lets haptic positioning reuse the existing collision-approved joint
+posture optimizer without normal alignment. Mouse/keyboard behavior, control
+modes and the Quest integration retain their defaults. The Touch X movement
+workspace is now a flower-sized hemisphere (updated 2026-11-23).
+
+START
+1. Connect Touch X. Close Smart Setup/Diagnostic before starting this adapter.
+   If this adapter requests calibration, leave it open and sweep the stylus
+   through the full comfortable workspace (up/down, left/right, in/out) and
+   rotate it. Smart Setup calibration may not carry into a new HDAPI session.
+   Force output stays disabled until the SDK reports calibrated.
+2. For VR, use your existing Start Cogrobo Quest.cmd first. Otherwise the Touch X
+   start file opens/reuses the normal PC simulation automatically.
+3. Run Start Touch X Assisted.cmd.
+4. In the PC simulation choose Assisted (M) and select a reliable flower.
+5. Leave PC mouse/keyboard robot controls OFF (C); the existing gateway gives
+   one input source ownership at a time. Turn C on again to use the mouse.
+6. Press the stylus button once to activate, then release it. Press again to
+   deactivate motion and forces; holding the button is unnecessary.
+   Preparation first verifies a reachable tool-normal posture. It prefers the
+   near-hemisphere blue marker; if that position cannot support the normal approach,
+   it tries other stand-offs on the SAME locked flower normal. The selected
+   marker is published in the normal simulation state. The flower centre and
+   normal never move to make a plan succeed.
+   MoveIt checks the endpoint, the future straight approach to the existing
+   contact margin, and the connector from the actual current arm state before
+   execution. Joint-space posture changes can acquire the normal orientation
+   during the connector, followed by the existing measured alignment check.
+   The robot then automatically approaches along the normal to a verified
+   point inside the outward-facing flower hemisphere. A cyan hemisphere is
+   displayed as soon as Assisted has a valid locked flower, including during
+   preparation. Visibility does not grant entry or force permission.
+   After measured endpoint checks (8 mm position, 0.06 rad orientation),
+   exclusive trajectory ownership is released and Servo resumes. The robot
+   then stays still while the stylus is guided to the saved physical handover
+   position. After measured arrival/settling, stylus translation takes over
+   without a jump, with normal alignment active. Forces are disabled during
+   robot positioning/alignment; centring and free control use their bounded
+   native feedback modes. Toggle off/on repeats the saved-position handover. Target or mode changes,
+   stale tracking and connection loss deactivate control and require a new
+   physical press. The existing movement and force limits stay enabled.
+
+The device movement frame follows the robot-eye camera. Right/left and
+up/down match its image; pushing forward moves into the camera view and
+pulling back moves toward it. Camera axes come from the exact viewer mount,
+the robot description and measured head joints/base rotation. The mapping
+is captured for the activation, so it cannot turn unexpectedly during a
+stroke. A later activation captures any new robot-head view. The tool axis
+still stays normal to the flower and the hemisphere still bounds movement.
+The production scale is 2 device mm to 1 robot mm (2:1; gain 0.5). Measured stylus
+velocity also feeds the controller, with simulation-clock compensation and
+a 3.0 m/s requested simulation-time ceiling and timestep-bounded fast response during
+bounded haptic control. Near-flower,
+hemisphere, joint and collision guards can reduce the actual tool speed.
+The PC free inspection camera does not change the device frame.
+Measured physical hand directions are SDK +X right, +Y up and -Z forward.
+Position, velocity and inverse force geometry use this same measured frame.
+
+FEEDBACK
+The hemisphere is centred at the locked flower centre and points along its
+outward normal. Its diameter is TWICE the measured flower diameter: for a
+40 mm blossom, the hemisphere is 80 mm across with a 40 mm radius/height.
+The measured size is frozen with the selected target. Missing or invalid
+size blocks this controller until a reliable target is available.
+
+After normal preparation, the original MoveIt/Servo pipeline automatically
+approaches inside this volume. Only measured entry and normal alignment
+release control to the saved-position stylus handover. The hemisphere is already visible
+from the start of Assisted in the PC scene and the scene streamed to Quest.
+
+Requested 3-D goals are projected into the hemisphere with an up-to-1.5 mm
+tracking reserve. Cartesian prediction, nonlinear fingertip FK and current
+collision/joint checks independently constrain robot commands. The flower
+plane still has the original nominal 2 mm contact margin and slowdown.
+The physical fixture resists the curved spherical wall and flower plane,
+with a 1200 N/m wall spring, 2.0 N*s/m outward damping and SDK-limited continuous cap up to 1.75 N.
+An up-to-2 mm device-space guard builds resistance before the boundary. The former 25 mm
+cylinder does not limit Touch X free motion. Ordinary PC mouse control keeps
+its own original behaviour. Curved-wall sliding can continue the inward
+approach without requiring a longer forward stylus stroke.
+
+Force is computed locally in the device servo callback, with a maximum equal to the SDK continuous rating, capped at 1.75 N,
+100 N/m spring stiffness and 0.7 N s/m damping. Force slew is limited, SDK force
+ramping is enabled, and existing SDK force safety checks remain enabled. Feedback
+force permission expires after 100 ms. A brief feedback delay pauses output
+while retaining button activation for at most 300 ms. Fresh valid permission
+then resumes control with force ramped from zero. Toggling off, invalid
+calibration/tracking, mode or target changes, a closed connection, explicit
+host-not-ready, or feedback older than 300 ms cancels activation. Release the
+button, then make a fresh press to reactivate after those faults.
+
+Saved-position centering occurs only at handover. Free movement, long strokes
+and quick strokes do not automatically return the stylus. The trial automatic
+travel-return behaviour was removed following the operator's physical test.
+Use curved-wall sliding for a longer approach without
+additional forward travel; press the primary button once to stop.
+
+STOP
+Run Stop Touch X Assisted.cmd or press Q in the Touch X console. It releases the
+haptic device and stops this adapter; the simulation and Quest stream are left
+as they were. If the simulation is closed independently, feedback goes inactive;
+use the Touch X stop file to release the device for Smart Setup.
+
+
+EXISTING NORMAL-ALIGNMENT PATH
+Alignment engages after positioning and remains enabled during free control. The ordinary B key
+and all mouse controls retain their original behavior when the PC mouse/keyboard
+input source is in use. Source ownership is unchanged.
+
+Logs: logs/touchx-assisted-status.json, logs/touchx-assisted-bridge.log,
+and %LOCALAPPDATA%\CogroboTouchX\assisted.log.
+The older Touch X telemetry sender and its desktop shortcut are unchanged.
+
+PLANNER INTEGRATION
+The user-approved opt-in haptic preparation request extends the existing
+flower_motion_controller.py. Its Manual/Autonomous behavior retains the original
+defaults. The adapter uses the existing arm-ownership acknowledgement, exact
+trajectory goal UUID, Servo pause/resume and collision-checked trajectory flow.
+The preparation heartbeat expires after 0.3 seconds. Toggle-off cancels that
+specific preparation and releases haptic output. The actual Assisted contact
+margin is supplied to the planner for pre-execution fingertip checks.
+Quest integration source files and existing Quest launchers are unchanged.
+
+TIMING AND CALIBRATION
+The planner publishes verified, timestamped poses for the optional adapter; the
+adapter retains the original freshness bounds. Planner state callbacks stay
+mutually exclusive while transform reception can run on a separate worker.
+A stalled Gazebo localization request is now retried after 0.1 simulation
+seconds; expired responses are discarded, without changing localization math
+or its measurement timestamps. The existing motion watchdog remains enabled.
+
+PREPARATION RELIABILITY
+The localizer now prefers TIAGo's existing /ground_truth_odom feed, after
+checking its world/base frame names and original measurement timestamp. The
+existing Gazebo service remains a fallback. Both feeds use the same odom/world
+correction and timestamped TF lookup; stale measurements are not restamped.
+Bed scene updates reuse only previously acknowledged geometry when a fresh
+localization correction moves every box point by at most 0.5 millimetres. The
+boxes have 1 millimetre of conservative padding per face for that bound.
+Changed geometry still requires MoveIt's acknowledgement; request failures
+invalidate the cache and the existing scene watchdog remains active.
+The adapter also retries unanswered Assisted parameter requests after restart;
+late replies cannot refresh its movement limits.
+
+ALREADY-ALIGNED ENTRY
+When the measured tool is already within 5 mm of the flower-normal axis and
+within 0.04 rad of normal, a fresh button activation can hand over directly.
+This also requires fresh actual joint feedback inside the existing Assisted
+posture limits, fresh Assisted mode, an idle trajectory owner, and ready Servo.
+The original source-ownership and force/readiness checks still apply. This
+avoids a redundant global plan at the pose reached in this session.
+Cold-start preparation still uses the existing collision-checked planner; long
+routes are retimed and checked against its unchanged 180-second timeout before
+execution. A timed-out route does not enable stylus motion or forces.
+
+REPEATED PLANNING AND OTHER FLOWERS (2026-11-17)
+Preparation now runs in the production flower_motion_controller.py; temporary
+execution nodes and suspension/replacement of the live controller are not
+needed. A bounded IK search runs in a separate spawned process, leaving
+tracking, heartbeat, target updates and cancellation processing active.
+Cancellation generations prevent work from an old activation from resuming
+when a new activation begins. Numerical planning dependencies load before
+the controller begins accepting motion, avoiding a first-activation stall.
+
+Each activation uses actual measured joints and transforms. Proposed normal
+postures retain the existing arm posture reserve, with additional clearance
+at handover. Every proposal requires current MoveIt collision validation and
+a complete approach path before its connector can execute. Unusable candidates
+are discarded; alternative wrist postures and stand-offs are tried within a
+bounded search. The locked flower geometry, cylinder radius, contact margin,
+Servo guards and physical force cap retain their original settings.
+
+Cancelled or expired preparation sessions are revoked. Delayed old activation
+packets cannot restart them. A fresh physical press creates a new activation,
+and already-aligned poses still hand over without a redundant arm trajectory.
+Target changes and genuine unreachable configurations still stop preparation.
+An out-of-reach or collision-blocked flower requires repositioning the base;
+this controller does not add automatic base navigation or relax joint limits.
+
+The helper flower_preparation.py is installed with the simulation package.
+Its numerical dependency is declared as python3-scipy in package.xml.
+
+Opt-in checks in tests/check_assisted_planning_repetition.py exercise the actual
+production planner and Assisted cylinder controller. The --approach option moves
+the simulated tool to the existing contact margin. Use --vision-name to select
+a genuinely observed world blossom. The separate --truth-name option is an
+explicit planner-only test using mesh geometry and a fresh Gazebo entity-state
+measurement; its reports label this source and do not claim camera detection.
+tests/check_haptic_preparation_end_to_end.py drives the real adapter with a
+software device to check preparation, toggle behavior and free translation.
+These checks do not open the physical Touch X SDK or apply real force. Close
+the normal Touch X adapter before running them.
+The opt-in tests/recheck_assisted_planning_matrix.py --run repeats fresh starts
+beside other plants using the existing launch arguments and restores the
+original starting scene at the end. It records target positions so repeated
+tracker IDs are not confused with different physical flowers.
+The measured 2026-11-17 result is in
+logs/assisted-planning-reliability-20261117.json: 9 successful activations,
+3 live detected world flowers and 4 fresh-start scenarios. The final regression
+suite passed 275 tests, with 14 opt-in tests skipped. Physical haptic feel was
+not retested; the end-to-end adapter check used a software device with no SDK.
+
+The incremental upstream-source changes are saved in
+haptic/planner-reliability.patch, relative to the integration already installed
+before this update. The previous controller, CMake and package manifest are in
+haptic/reliability-backups-20261117/.
+
+Cylinder software verification: logs/touchx-cylinder-validation.json.
+Physical Touch X feel/force feedback has not yet been retested for this update.
+
+HISTORICAL PHYSICAL PREPARATION TIMING (2026-11-18)
+Physical testing identified native cancellations at 100.3 ms feedback age
+during preparation and 100.67 ms during free control after a fresh restart.
+The native controller now separates the 300 ms button-activation heartbeat
+from the unchanged 100 ms physical-force cutoff in every stage. During a
+100-300 ms scheduling gap, force is zero and activation stays latched. Fresh
+valid permission restarts force from zero through the existing slew limit
+and SDK ramping. Beyond 300 ms, the toggle cancels and needs a new press.
+The preparation flag can never enable force. A closed connection, invalid
+calibration/tracking or explicit host-not-ready still cancels immediately.
+The robot's input/pose/scene checks, preparation cancellation watchdog,
+cylinder, contact guard and 0.8 N force cap retain their existing settings.
+A fresh ready descriptor may temporarily withhold force while the shared
+gateway or collision checker approves the next command. This releases
+physical output without clearing valid button activation. Expired activation,
+invalid calibration, mode/target loss and host-not-ready still cancel the
+activation and require a fresh press. This avoids cancelling an otherwise
+valid handover during its normal command-approval pause.
+The local TCP adapter polls for outgoing feedback independently of a new
+device sample, with a 5 ms receive wait. Status now includes transport gap/
+queue measurements and native_readiness_trip diagnostics. Trip mask bits:
+1 invalid device data, 2 expired feedback, 4 host not ready, 8 calibration
+lost, 16 force permission revoked while output was enabled. The last trip
+is retained so a brief native cancellation can be diagnosed afterward.
+
+FIXED PHYSICAL HANDOVER POSITION (2026-11-18)
+The production adapter loads haptic/handover-position.json. After the robot
+reaches its normal posture, the arm stays still while the native controller
+guides the stylus to the user's saved device position, approximately
+(-27.7, 19.3, 26.1) mm. Initial stylus position does not move that target.
+Arrival requires 3 mm tolerance and speed <=0.01 m/s for 0.3 seconds.
+The control reference is then rebased at measured arrival, without a tool
+jump, and existing constrained translation takes over. An already-normal
+robot can skip global preparation, but still centres the stylus each time.
+The centring spring/damper uses the existing stiffness/damping, 0.8 N cap,
+slew limit and 100 ms force lease. Robot input stays disabled during this
+stage. Toggle-off, mode/target/calibration loss or stale data cancels it.
+If the point is held out of reach for 60 seconds, it stops and asks to retry.
+CPU allocation for the owned backend/viewer leaves two logical CPUs for
+the haptic adapter on this machine, restoring original masks on stop.
+
+CYLINDER-WALL SLIDING (2026-11-18)
+After fixed-position handover, pressing sideways into the reserved cylinder
+wall enables a gentle approach toward the flower normal axis and centre.
+The nominal far approach speed is 10 mm/s; the original near-flower envelope,
+contact margin, normal alignment and all robot feasibility checks still apply.
+The axial clutch reference follows measured robot progress while the lateral
+wall reference stays fixed. Pulling back about 2 mm cancels the slide with a
+full measured-pose rebase. Sideways release returns to manual control while
+preserving forward input and avoiding a sideways jump. The assist
+also stops within 0.5 mm of the existing contact margin. The native fixture
+adds up to 0.12 N forward guidance, within the unchanged total 0.8 N cap,
+fading near contact and disabled during collision-stop feedback. The actual
+production launcher enables this feature; --no-wall-slide disables the
+optional assist for diagnostics. Physical force still requires fresh valid
+permission and the existing stylus toggle.
+
+Forward-travel retention: sideways wall release now rebases only the lateral
+reference, preserving the user's axial goal. While sliding, measured robot
+progress shifts the axial reference without zeroing the user's forward
+stroke. Pull-back/contact completion still rebases fully to stop safely.
+
+MOVEMENT GAIN (2026-11-18)
+Historical setting, superseded by the 1:1 update below: --scale 1.5 meant
+10 mm stylus travel
+requests 15 mm tool travel. The saved device-space handover point is unchanged.
+Feedback geometry uses the inverse scale so the robot's cylinder/contact
+limits remain authoritative. The physical force cap and robot speed/joint/
+collision guards retain their existing values.
+
+HISTORICAL 1:1 MOVEMENT AND OPERATOR SPEED (2026-11-25; superseded below)
+The normal start file now defaults to --scale 1 --speed 0.15 --follow-speed.
+Ten millimetres of stylus travel requests ten millimetres of tool travel in
+the captured robot-eye frame. Velocity tracking reduces position-following
+lag; the absolute target remains in place when the stylus stops so the robot
+can catch up. Simulation-clock compensation accounts for slower-than-real-
+time physics, within the haptic ceiling. The ordinary PC Assisted ceiling is
+still 0.06 m/s. Contact slowdown, hemisphere/FK checks, joint/collision limits,
+initial saved-point handover, wall sliding and the 0.8 N force cap remain.
+Free movement never triggers repeated automatic stylus returns.
+Physical direction calibration uses --axis-signs 1 1 1 in the normal start file.
+Wall-slide retreat is measured along the mapped flower normal, so it also
+respects the camera frame and direction correction.
+
+HISTORICAL PHYSICAL VERIFICATION OF 1:1 (2026-11-25)
+The operator confirmed the final direction, 1:1 movement and speed response.
+Right/up were checked separately against measured tool displacement in the
+camera frame; the physical forward input was also measured independently.
+The hemisphere and flower-plane bounds held throughout the final session;
+maximum measured normal error was below 0.7 degrees and force stayed within
+the existing 0.8 N cap. The final haptic regression suite passed 171 checks.
+One input-freshness interruption stopped the first activation in the final
+session; reactivation then completed the directional checks. An earlier
+preparation trial also hit a MoveIt execution timeout and succeeded on retry.
+These events remain recorded rather than being treated as a fault-free run.
+The operator toggled Touch X off and the last commanded force was zero.
+The simulation, viewer, Quest host stream and Touch X adapter were then
+closed on request. See haptic/confirmed-working-20261125.json
+and logs/touchx-physical-axis-checks-20261125.json for settings and evidence.
+
+PREVIOUS PROFILE: EARLY PREVIEW, 2:1 TRAVEL AND FIRMER WALL (2026-11-25)
+The start file defaults to --scale 0.5 --speed 0.30 --follow-speed. Two device
+mm request one simulation mm; measured physical directions are unchanged.
+The haptic position response and permitted Cartesian/joint speed ceilings
+are doubled. Ordinary PC modes retain their previous limits. Hemisphere,
+contact, collision, singularity and hard joint checks remain authoritative;
+these can reduce actual speed. Automatic haptic positioning and entry use fivefold speed settings
+(0.15 m/s positioning and 0.025 m/s final approach with the default
+configuration), within the existing planned-path and 180-second budget checks.
+
+The hemisphere appears on selecting Assisted with a valid locked flower,
+before the Touch X button press or successful entry. The renderer receives
+separate visible and entered state; only measured entry/alignment allows
+handover. Missing haptic permission does not hide a valid PC preview.
+
+Physical hemisphere feedback uses a 1200 N/m wall spring, 2.0 N*s/m damping,
+and an inward guard shell up to 2 mm in device coordinates. Total force is
+capped at 1.5 N, below the manufacturer's Touch X continuous rating (>1.75 N).
+Saved-position centring remains capped at 0.8 N. The 100 ms physical force
+cutoff and 300 ms activation lease are unchanged. The stylus can still be
+forced through a finite-force virtual wall; it is not a mechanical stop.
+Robot goals and checked joint paths remain clamped inside the hemisphere.
+Manufacturer: https://www.3dsystems.com/haptics-devices/touch-x?smtNoRedir=1
+
+FIRMER WALL AND FIVEFOLD AUTOMATIC APPROACH (2026-11-25)
+The wall now uses 1200 N/m stiffness, 2.0 N*s/m damping and a 40 N/s force
+rise limit measured in real servo time. The bounded wall command reaches
+1.5 N in under 40 ms; centring retains its original gentle settings.
+The receiver accepts valid force vectors up to the same 1.5 N cap; an older
+1 N component check that disconnected stronger feedback has been corrected.
+The full-vector limit, stale-sample rejection and native watchdogs remain.
+
+Automatic Touch X normal-position preparation and entry are retimed at 5x
+their previous Cartesian speed settings. Their actual speed stays bounded
+by the original planned joint trajectory, collision checks and retiming.
+The ordinary PC modes keep their original speeds. The 2:1 distance gain
+and twice-speed free haptic control remain in effect.
+
+CURRENT PROFILE: TENFOLD ROBOT REQUESTS AND CONTINUOUS-RATED WALL
+(2026-11-25)
+Distance remains 2 device mm to 1 simulation mm. The hemisphere remains
+visible from the beginning of Assisted. Relative to the preceding profile,
+robot-stage speed requests are increased 10x: free haptic Cartesian ceiling
+3.0 m/s, automatic positioning 1.5 m/s and final approach 0.25 m/s. The
+automatic factor is 50 relative to the original 0.03/0.005 m/s configuration.
+Automatic planning can use 100% of the URDF velocity/acceleration settings;
+ordinary PC modes retain their original settings. Free control uses each
+individual URDF joint rate as a hard cap (largest arm rate 2.35 rad/s).
+Actual motion remains limited by geometry, collision checks, joint limits,
+singularity checks, sampled tracking stability and the simulation's pace.
+A 10x request therefore does not guarantee 10x measured motion everywhere.
+
+The wall uses the device-reported continuous rating with a 1.75 N supported
+Touch X ceiling. The output-disabled SDK check reported 1.75 N continuous
+and 7.9 N peak; peak force is not used for the steady wall. The native app
+reads the continuous rating at initialization and lowers its cap if needed;
+an unavailable rating falls back to 0.8 N. Saved-position centring retains
+0.8 N. Wall stiffness is 1200 N/m, damping 2.0 N*s/m, guard up to 2 mm in
+device space, and force rise 50 N/s. Existing cutoff and toggle gates remain.
+Finite force feedback can still be overpowered; robot targets and checked
+paths remain constrained. See haptic/tenfold-continuous-validation-20261125.json.
+
+Automatic haptic trajectory retiming explicitly uses 2.0 rad/s for tool
+rotation (ordinary paths keep 0.2 rad/s). This removes the old angular
+bottleneck that could slow an entire positioning path despite higher linear
+speed requests. The same-path regression demonstrates tenfold timing
+improvement for a rotation-limited trajectory; original planned joint
+timing remains the lower bound.

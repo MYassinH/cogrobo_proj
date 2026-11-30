@@ -1,0 +1,34 @@
+Simulation repository update: 2026-11-12 (Asia/Dubai)
+Repository: https://github.com/MYassinH/cogrobo_proj
+Previous revision: c827e36efc406e4a4cd16421e7ecb2699d51dca2
+Installed revision: 27c3f57888f51d08761d7b579181edeca0b933b5
+
+Updated the simulation checkout and rebuilt all three ROS packages, the laptop viewer,
+and the Quest PC stereo renderer. Merged upstream GreenhousePreview.cs and
+RobotDesktopControl.cs into the renderer while retaining questMode and robot-eye methods.
+
+Quest client, TLS/USB pairing, head-control bridge, Manual/right-grip behavior,
+and Windows desktop Start/Stop files retain their original hashes.
+The existing local Unity packages-lock.json edits are preserved.
+
+Local upstream test correction: VisionIntegrationChecks.cs now uses a 30 mm offset
+for its outside-25-mm-tolerance assertion (the upstream fixture used 20 mm).
+No runtime change was needed for this assertion.
+
+Validation:
+- ROS build: 3 packages succeeded.
+- Simulation pytest suite: 157 passed, isolated ROS_DOMAIN_ID=91.
+- Quest head policy: 17 tests passed.
+- ROS Quest integration: passed (Manual-only output; release/re-enable; input/video
+  watchdogs; bounded head commands; no base/arm command publishers), domain 119.
+- Unity plant geometry, guidance rendering, mode/input serialization: passed.
+- Quest camera/calibration/control isolation checks: passed.
+- Live updated simulation after settling: 325 stereo frames in 25.01s,
+  13.0 FPS, 540/540 fresh states and head-control availability;
+  maximum video gap 0.219s, JPEG dimensions 960x480.
+- Initial startup sample had transient stale robot state; settled sample passed.
+- Headset hardware was disconnected; validation used a laptop TLS client.
+
+Rollback backup: /home/nurchools/cogrobo_quest3/reset-backups/repository-update-20261112T094559Z
+Backups include original renderer/desktop binaries, affected sources, original local
+patch, and protected integration hashes. New/old git revisions are in manifest.json.

@@ -112,6 +112,8 @@ class VrStateBridge(Node):
         self.assisted_was_active = False
         self.create_subscription(String, "/strawberry/control_mode", self.on_control_mode, 10)
         self.create_subscription(String, "/strawberry/assisted_state", self.on_assistance, 10)
+        self.haptic_workspace=None;self.haptic_workspace_at=-100.
+        self.create_subscription(String,"/strawberry/touchx_status",self.on_haptic_workspace,10)
         self.servo_ready = False
         self.flower_selection = self.create_publisher(Int32, "/flower_vision/select_id", 10)
         self.flowers = None
@@ -156,6 +158,14 @@ class VrStateBridge(Node):
         if message.header.frame_id == self.fixed_frame:
             self.flowers = message
             self.flowers_received_at = time.monotonic()
+
+    def on_haptic_workspace(self,message):
+        try:
+            value=json.loads(message.data)
+            workspace=value.get('workspace') if value.get('ready') else None
+            if workspace is not None and not isinstance(workspace,dict):return
+            self.haptic_workspace=workspace;self.haptic_workspace_at=time.monotonic()
+        except (ValueError,TypeError,AttributeError):return
 
     def on_selected_id(self, message):
         self.selected_flower_id = message.data
@@ -222,15 +232,26 @@ class VrStateBridge(Node):
         if assisted:
             try:
                 align=packet.get('alignNormal',False); mouse=packet.get('mouseActive',True)
-                if type(align) is not bool or type(mouse) is not bool: return
+                posture=packet.get('postureOnly',False)
+                cylinder=packet.get('cylinderConstraint',False)
+                hemisphere=packet.get('hemisphereConstraint',False)
+                if type(cylinder) is not bool or type(hemisphere) is not bool or (cylinder and hemisphere):return
+                if type(align) is not bool or type(mouse) is not bool or type(posture) is not bool: return
                 point=packet['planeTarget']
                 if not isinstance(point,list) or len(point)!=3 or not all(math.isfinite(float(v)) for v in point): return
                 advance,speed,seen=float(packet['advance']),float(packet['speed']),float(packet['targetLastSeen'])
-                if not all(math.isfinite(v) for v in (advance,speed,seen)) or not -1<=advance<=1 or not .005<=speed<=.15: return
+                if not all(math.isfinite(v) for v in (advance,speed,seen)) or not -1<=advance<=1 or not .005<=speed<=(3.0 if hemisphere else .15): return
+                feed_forward=packet.get('feedForwardVelocity')
+                if feed_forward is not None:
+                    if not hemisphere or not isinstance(feed_forward,list) or len(feed_forward)!=3:return
+                    if not all(type(v) in (int,float) and math.isfinite(v) for v in feed_forward):return
+                    if math.hypot(*feed_forward)>3.000000001:return
                 if type(packet['targetId']) is not int: return
                 assisted_input={'enabled':packet['enabled'],'planeTarget':point,'advance':advance,'speed':speed,
                                 'targetId':packet['targetId'],'targetLastSeen':seen,'receivedAt':now,
-                                'alignNormal':align,'mouseActive':mouse}
+                                'alignNormal':align,'mouseActive':mouse,'postureOnly':posture,
+                                'cylinderConstraint':cylinder,'hemisphereConstraint':hemisphere}
+                if feed_forward is not None:assisted_input['feedForwardVelocity']=feed_forward
             except (ValueError,TypeError,KeyError): return
         if select:
             flower_id = packet.get("flowerId")
@@ -344,12 +365,14 @@ class VrStateBridge(Node):
                 continue
             flowers.append({"id": flower.id, "name": f"track_{flower.id}", "stage": flower.stage,
                             "position": [p.x, p.y, p.z], "normal": [-a.x, -a.y, -a.z],
-                            "standoff": [s.x, s.y, s.z],
+                            "standoff": [s.x, s.y, s.z],"diameter":float(flower.diameter),
                             "fresh": -0.1 <= now_s - flower.last_seen <= 0.5})
         motion = self.motion if time.monotonic() - self.motion_received_at <= .6 else None
         return {"vision": self.vision, "flowersFresh": stream_fresh, "motion": motion,
                 "controlMode":self.mode_state['mode'],"modePending":self.mode_state.get('pending',''),
                 "assistance":self.assistance if time.monotonic()-self.assistance_at <= .5 else None,
+                "workspace":(getattr(self,'haptic_workspace',None) if getattr(self,'haptic_workspace',None) is not None and time.monotonic()-getattr(self,'haptic_workspace_at',-100.)<=.5
+                             else (motion or {}).get('workspace')),
                 "flowers": flowers, "selectedFlowerId": self.selected_flower_id if stream_fresh else -1,
                 "selectionMode": self.selection_mode, "fixedFrame": self.fixed_frame}
 

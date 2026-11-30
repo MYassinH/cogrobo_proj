@@ -21,7 +21,12 @@ In Manual mode, click the Unity viewer and press **C** to enable robot controls.
 
 **R** toggles the robot-eye view. WASD/Q/E and right-drag move the free camera; they do not drive the robot. The standalone viewer has no Unity Editor keyboard shortcuts. For source editing only, use `./sim.sh unity --editor` instead.
 
-See [`vr_preview/README.md`](vr_preview/README.md) for detailed controls. Quest integration remains deferred in [`docs/QUEST3_INTEGRATION_PLAN.md`](docs/QUEST3_INTEGRATION_PLAN.md).
+See [`vr_preview/README.md`](vr_preview/README.md) for desktop controls. The current
+[Quest 3 / Touch X integration](../cogrobo_quest3/README.md) adds USB robot-eye video,
+head control, haptic Assisted movement and XYZ position plots. Its operator guide
+describes the current Touch X speed, mapping and hemisphere settings; the basic
+keyboard controls below retain their separate limits. The earlier
+[`Quest integration plan`](docs/QUEST3_INTEGRATION_PLAN.md) is historical design context.
 
 ## Install and build
 
@@ -172,7 +177,7 @@ python3 src/strawberry_greenhouse_sim/scripts/generate_world.py
 
 The custom plants and structure have shadows disabled because rendering shadows stalled the Gazebo Classic depth camera on this host. The roof and walls use pale opaque panels: transparent panels caused severe depth and simulation slowdowns. The two existing bed collision boxes remain 8.3 × 0.85 × 0.34 m; their visible timber walls and soil now form one trough per row. The flat ground collision plane remains under the sand-colored visual finish, so the robot drives on level ground. The three local 1K textures for wood, soil, and ground are CC0 downloads; see their [sources and license](src/strawberry_greenhouse_sim/models/greenhouse_materials/ATTRIBUTION.md).
 
-All 16 plants reuse the static textured leaves, stems, and flowers adapted from the Apache-2.0 Plant2SimDynamics asset; see its [attribution](src/strawberry_greenhouse_sim/models/textured_strawberry_trial/ATTRIBUTION.md). The two beds face the aisle, with small yaw changes among plants. There is no plant-body collision or dynamics. [View the earlier robot RGB frame](docs/all_textured_plants_rgb.png). Reusing one mesh is still visually repetitive; realistic YOLO training will require more plant variants and lighting. Touch X and Meta Quest are later integrations and are not included in this first simulation stage.
+All 16 plants reuse the static textured leaves, stems, and flowers adapted from the Apache-2.0 Plant2SimDynamics asset; see its [attribution](src/strawberry_greenhouse_sim/models/textured_strawberry_trial/ATTRIBUTION.md). The two beds face the aisle, with small yaw changes among plants. There is no plant-body collision or dynamics. [View the earlier robot RGB frame](docs/all_textured_plants_rgb.png). Reusing one mesh is still visually repetitive; realistic YOLO training will require more plant variants and lighting. Touch X and Meta Quest were added after this first simulation stage; their current source and setup are in [`cogrobo_quest3/`](../cogrobo_quest3/README.md).
 
 ## Enclosed greenhouse check (2026-10-20)
 

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "position_m": [
+    -0.027675561904907227,
+    0.01927738952636719,
+    0.026142377853393555
+  ],
+  "tolerance_m": 0.003,
+  "settle_seconds": 0.3,
+  "maximum_speed_m_s": 0.01,
+  "source": "User selected Save current position during the 2026-11-18 physical test",
+  "captured_monitor_elapsed_s": 1462.0
+}

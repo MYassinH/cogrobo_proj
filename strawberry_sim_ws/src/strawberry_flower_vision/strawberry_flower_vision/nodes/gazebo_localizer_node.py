@@ -20,6 +20,8 @@ Use ``gazebo_world`` as the vision target frame and ground-truth frame
 
 import rclpy
 from gazebo_msgs.srv import GetEntityState
+from nav_msgs.msg import Odometry
+from rclpy.qos import QoSProfile, ReliabilityPolicy, HistoryPolicy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from tf2_ros import Buffer, TransformBroadcaster, TransformListener
@@ -46,7 +48,22 @@ class GazeboLocalizer(Node):
         self.client = self.create_client(GetEntityState, self.service_name)
         # Poses wait here until odom -> base_footprint at the same time is available.
         self.queue = TfWaitQueue(self.tf_buffer, self.odom_frame, timeout_s=1.0)
-        self.pending = False
+        self.request_timeout = float(p("request_timeout_sec", 0.1).value)
+        if not 0.01 <= self.request_timeout <= 0.25:
+            raise ValueError("Localization request timeout must be 0.01..0.25 simulation seconds")
+        self.pending = None
+        self.pending_since = 0
+        self.last_ground_truth = -1
+        self.last_measurement = -1
+        self.last_tick = 0
+        # The installed TIAGo model already publishes stamped, world-relative
+        # base_footprint ground truth at 100 Hz. Prefer its latest sample over
+        # round-trip services; retain the service for other model configurations.
+        topic = p("ground_truth_topic", "/ground_truth_odom" if self.entity == "tiago" else "").value
+        if topic:
+            self.ground_truth = self.create_subscription(Odometry, topic, self.on_ground_truth,
+                QoSProfile(depth=1, history=HistoryPolicy.KEEP_LAST,
+                           reliability=ReliabilityPolicy.BEST_EFFORT))
         self.published = 0
         self.last_drift = None
         self.create_timer(1.0 / rate, self.tick)
@@ -56,6 +73,22 @@ class GazeboLocalizer(Node):
             f"via {self.service_name}")
 
     def tick(self):
+        now = self.get_clock().now().nanoseconds
+        if now < getattr(self, "last_tick", now):
+            self.last_ground_truth = self.last_measurement = -1
+            self.queue.items.clear()
+        self.last_tick = now
+        if self.pending is not None and (now < self.pending_since or
+                (now-self.pending_since)/1e9 > self.request_timeout):
+            expired, self.pending = self.pending, None
+            self.client.remove_pending_request(expired)
+            expired.cancel()
+            self.get_logger().warn("Gazebo localization request expired; requesting a fresh pose",
+                                   throttle_duration_sec=10.0)
+        streaming = 0 <= now-getattr(self, "last_ground_truth", -1) <= 150_000_000
+        if streaming:
+            self.publish_ready()
+            return
         if not self.client.service_is_ready():
             self.get_logger().warn(f"Waiting for {self.service_name} (gazebo_ros_state plugin)",
                                    throttle_duration_sec=10.0)
@@ -63,12 +96,17 @@ class GazeboLocalizer(Node):
             request = GetEntityState.Request()
             request.name = self.entity
             request.reference_frame = self.reference
-            self.pending = True
-            self.client.call_async(request).add_done_callback(self.on_state)
+            self.pending = self.client.call_async(request)
+            self.pending_since = now
+            self.pending.add_done_callback(self.on_state)
         self.publish_ready()
 
     def on_state(self, future):
-        self.pending = False
+        # An expired response must neither clear a newer request nor publish an
+        # old correction. Preserve the original Gazebo measurement timestamp.
+        if future is not self.pending:
+            return
+        self.pending = None
         try:
             response = future.result()
         except Exception as error:
@@ -77,8 +115,26 @@ class GazeboLocalizer(Node):
         if response is None or not response.success:
             self.get_logger().warn(f"Gazebo has no entity named '{self.entity}'", throttle_duration_sec=10.0)
             return
-        true_base = pose_to_matrix(response.state.pose)   # gazebo_world <- base_footprint
-        self.queue.add((true_base, response.header.stamp), self.base_frame, response.header.stamp)
+        self.enqueue_pose(response.state.pose, response.header.stamp)
+
+    def enqueue_pose(self, pose, stamp):
+        measured = stamp.sec*1_000_000_000+stamp.nanosec
+        if measured <= getattr(self, "last_measurement", -1) or measured <= 0:
+            return
+        self.last_measurement = measured
+        true_base = pose_to_matrix(pose)
+        self.queue.add((true_base, stamp), self.base_frame, stamp)
+
+    def on_ground_truth(self, message):
+        if message.header.frame_id != self.reference or message.child_frame_id != self.base_frame:
+            return
+        stamp = message.header.stamp
+        measured = stamp.sec*1_000_000_000+stamp.nanosec
+        now = self.get_clock().now().nanoseconds
+        if measured <= 0 or not -100_000_000 <= now-measured <= 150_000_000:
+            return
+        self.last_ground_truth = measured
+        self.enqueue_pose(message.pose.pose, stamp)
 
     def publish_ready(self):
         ready, expired = self.queue.pop_ready()

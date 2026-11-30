@@ -1,0 +1,22 @@
+Quest robot-eye stream in every mode
+
+The PC simulation viewer now captures stereo robot-eye images directly from its
+own live scene. Quest receives the same robot, flowers, and guidance visuals as
+the PC robot view in Manual, Assisted, and Autonomous modes.
+
+Quest head control retains the existing Manual-only, right-side-grip behavior.
+Video playback does not depend on mode, valid head tracking, or grip state.
+The headset displays LIVE VIDEO separately from robot/control readiness.
+
+The existing desktop Start and Stop files continue to manage the full session.
+There is no separate PCStream process during normal startup; capture is inside
+StrawberryPreview. COGROBO_QUEST_STREAM=1 enables it for Quest sessions.
+
+PC capture source: strawberry_sim_ws/vr_preview/Assets/Scripts/PCStreamRenderer.cs
+Headset diagnostics: QUEST_VIDEO_METRICS (mode, decoded frames, fps, videoLive).
+
+Startup detects a Windows GPU adapter kernel lock and reports that Ubuntu/WSL
+needs restarting, rather than hanging or reusing the previous Gazebo process.
+
+Headless build staging projects: .build-workspaces/desktop and .build-workspaces/quest
+Original source and APK backup path is recorded in logs/shared-stream-backup.txt.

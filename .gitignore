@@ -24,3 +24,22 @@ __pycache__/
 *.db3
 *.mcap
 *.bag
+
+# Quest / Touch X source bundle: regenerate runtime data and Unity builds locally
+cogrobo_quest3/logs/
+cogrobo_quest3/recordings/
+cogrobo_quest3/tools/
+**/Library/
+**/Temp/
+**/Obj/
+**/Builds/
+**/Logs/
+**/UserSettings/
+**/.pytest_cache/
+**/quest-connection.json
+**/touchx-assisted-connection.json
+**/pairing-token
+**/server.key
+**/server.crt
+*.keystore
+*.jks

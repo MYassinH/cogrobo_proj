@@ -1,0 +1,618 @@
+COGROBO GREENHOUSE SIMULATION — OPERATOR GUIDE
+Updated: 25 November 2026
+Applies to the locally installed TIAGo simulation, PC viewer, Quest 3 robot-eye
+stream and optional Touch X Assisted controller.
+
+Companion document: TECHNICAL-REFERENCE.txt in this folder.
+This guide describes the current local integration, including the latest
+Assisted preparation changes. A fresh clone of the upstream repository alone
+does not contain all of these local launchers and integration changes.
+
+CONTENTS
+1. What each part does
+2. Starting and checking readiness
+3. Viewer controls and display
+4. Selecting a flower
+5. Manual mode
+6. Assisted mode with keyboard/mouse
+7. Assisted mode with Touch X
+8. Hemisphere constraint and force feedback
+9. Autonomous mode
+10. Stopping, restarting and changing tasks
+11. Troubleshooting
+12. Logs, recordings and operating limits
+
+
+1. WHAT EACH PART DOES
+----------------------
+The simulated robot is a TIAGo mobile manipulator: a wheeled base, lifting
+torso, seven-joint arm, gripper and movable camera head. Gazebo runs its
+physics. The Unity PC viewer displays the greenhouse, live robot and flower
+guidance. Use the Unity viewer for the controls described below.
+
+The three robot modes are:
+
+  MANUAL       Drive the base and move/rotate the tool using the keyboard.
+               Quest head tracking can move the robot's own camera head.
+
+  ASSISTED     Select a flower and command tool movement relative to its
+               surface. Use either keyboard/mouse or Touch X. Touch X adds
+               automatic preparation, normal-preserving translation and
+               physical resistance at the configured boundaries.
+
+  AUTONOMOUS   Select a flower, then explicitly start the planned arm
+               sequence: stand-off positioning, normal alignment, approach.
+
+Autonomous currently refers to the arm approach. The robot does not navigate
+itself from one plant to another. Reposition the base in Manual mode when
+the desired flower is out of reach.
+
+Quest video is available in all three modes. Quest head control is available
+in Manual only. Touch X tool control is available in Assisted only.
+
+
+2. STARTING AND CHECKING READINESS
+----------------------------------
+Project folder in Windows File Explorer:
+  \\wsl.localhost\Ubuntu-22.04\home\nurchools\cogrobo_quest3
+
+A. PC simulation only
+
+Open an Ubuntu-22.04/WSL terminal and run:
+  python3 /home/nurchools/cogrobo_quest3/simulation-control.py start
+
+This opens or reuses the simulation and PC viewer. If the simulation is
+already running, this command preserves its current scene and robot pose.
+It is not a reset command.
+
+Assisted position plots start with the simulation automatically. When you enter
+Assisted mode, a separate window opens with X, Y and Z contact-tip position
+against elapsed simulation time, one axis per plot. Positions are measured in
+metres in the Gazebo world frame.
+
+With Touch X connected, press its button once to begin a new recording along
+with robot preparation. Press again to deactivate: the plot immediately stops
+collecting points, saves the run and stays visible for review. Press once more
+to start a fresh plot at time zero. Releasing the physical button after a press
+does not stop recording; the latched activation controls each run.
+
+Grey shading identifies waiting/planning before motion and the stylus handover.
+Blue shading identifies automatic positioning, normal alignment and approach.
+Orange shading identifies free haptic control. Each graph has a horizontal
+dashed line at the automatic approach target: target X on the X graph, target Y
+on Y, and target Z on Z. The lines use the commanded hemisphere entry point,
+in metres in the same Gazebo world frame as the tool position. Each target value
+is labelled on its graph. The reference stays fixed during subsequent haptic
+movement. It is visible while approaching, so you can compare progress to the
+goal. The JSON recording details include automatic_target_m and its source.
+The same shading and a legend appear on all three graphs and their saved PNG.
+Without a Touch X adapter, PC Assisted movement is recorded on mode entry;
+PC input uses grey shading. Leaving Assisted saves and freezes the current run.
+
+Full samples, plot images and recording details are saved in:
+  recordings/assisted-positions/
+Each recording has matching .csv, .png and .json files. CSV samples are written
+live; PNG and recording details are saved on haptic deactivation, leaving
+Assisted, or stopping the simulation. CSV rows include control_phase, and JSON
+records the shaded time intervals. Closing the plot window hides it while an
+active run continues; it opens on the next activation or Assisted entry.
+Stopping the simulation also stops the plot process and saves the current run.
+
+To inspect whether the managed backend and viewer are running:
+  python3 /home/nurchools/cogrobo_quest3/simulation-control.py status
+
+B. PC simulation with Quest 3
+
+1. Connect the Quest by a data-capable USB cable. Wake/unlock it and accept
+   USB debugging inside the headset if requested. Developer mode and the
+   installed Cogrobo robot-eye app are prerequisites already used by this setup.
+2. Double-click Start Cogrobo Quest.cmd in the project folder.
+3. Wait for its READY message. Startup includes homing the robot and can
+   take a few minutes. Avoid starting a second copy while it is working.
+4. Wear the headset and check that the robot-eye picture and live time/status
+   update. Use R on the PC to compare against its robot-eye view.
+
+The Quest start file closes the previous Quest/simulation session and starts
+a fresh world from the initial robot pose. It also opens the PC viewer and
+the headset app. Closing the launcher window after READY does not stop them.
+
+C. Adding Touch X
+
+1. Connect and power Touch X. Close Touch Smart Setup, Diagnostic and the
+   older telemetry sender so that only the Assisted adapter owns the device.
+2. When using Quest as well, start the Quest session FIRST.
+3. Double-click Start Touch X Assisted.cmd. It opens or reuses the PC
+   simulation and starts the Windows device controller and WSL adapter.
+4. If calibration is requested, leave this controller open and gently sweep
+   the stylus through its comfortable up/down, left/right and in/out travel,
+   including stylus rotation. Do not force the mechanical stops.
+5. Wait until this controller reports calibrated. Manufacturer calibration
+   may not carry into a newly opened SDK session. Forces remain disabled
+   until the adapter's own SDK session reports ready.
+
+D. Readiness before commanding motion
+
+Wait for LIVE Gazebo pose stream, live flower tracks, and Servo ready in
+the PC viewer. Allow the initial arm/torso/head home sequence to finish.
+Check the confirmed mode label; a pending mode arrow is not confirmation.
+An active automatic trajectory temporarily owns the arm and disables Servo
+input. Wait for it to finish or stop it before enabling another input source.
+
+
+3. VIEWER CONTROLS AND DISPLAY
+------------------------------
+Click the Unity viewer to give it keyboard focus. PC robot controls start
+disabled and are also disabled after focus loss or a mode/target change.
+Enable them again with C when using keyboard/mouse.
+
+General controls:
+
+  M              Cycle Manual -> Assisted -> Autonomous -> Manual.
+                 The Mode button performs the same action. Wait for the
+                 new confirmed mode before the next operation.
+  C              Enable/disable PC keyboard/mouse robot controls in Manual
+                 or Assisted. Leave these OFF when operating Touch X.
+  Tab            Cycle through currently advertised vision flower IDs.
+  T              Show/hide flower target markers and guidance.
+  R              Switch PC robot-eye view / free inspection camera.
+  Space          Disable PC controls, or stop an active automatic approach.
+                 It is not a universal stop for independent Touch X free
+                 control; use its stylus toggle or stop file for that.
+
+Free camera, when R has selected free view:
+
+  Hold right mouse + move mouse   Look around.
+  W / S                          Move camera forward / backward.
+  A / D                          Move camera left / right.
+  Q / E                          Move camera down / up.
+
+These camera controls change the PC inspection viewpoint. They do not move
+the robot or its physical head. The Quest keeps the robot-eye viewpoint.
+
+On-screen information:
+
+  LIVE / waiting             Whether actual robot poses are arriving.
+  Tool to flower             Straight-line distance from the front contact
+                             tip to the selected target centre, in metres.
+  Mode / pending             Confirmed control mode and any transition.
+  Servo ready / waiting      Whether live arm input can be accepted.
+  Tool speed slider          PC command speed, 0.01–0.15 m/s. Assisted input
+                             is additionally capped at 0.06 m/s. The Touch X
+                             adapter follows stylus speed with a separate
+                             3.0 m/s requested simulation-time ceiling and fast response, plus the
+                             existing contact, workspace and robot limits.
+  Vision tracks / selection  Detected track count, auto/manual selection and
+                             stale status. Selection mode is separate from
+                             the robot's Manual/Assisted/Autonomous mode.
+  Approach/status text       Planning, positioning, aligning, approaching,
+                             reached or stopped, with an explanation.
+
+Guide colours and meanings:
+
+  Yellow flower marker       The selected, fresh flower.
+  Green selected marker      Tip is close to the displayed flower centre.
+                             This is a distance indication, not force sensing.
+  Grey marker                Stale flower observation.
+  Cyan/blue normal point     In Assisted, the closest point on the flower
+                             normal line to the CURRENT contact tip.
+                             In other modes, the configured stand-off point.
+  Blue/red tip connector     In Assisted: blue within the lateral tolerance,
+                             red outside it. Blue alone does not prove the
+                             tool orientation is normal to the surface.
+  Green normal line          Line from the normal point toward the flower.
+  Magenta cursor             Keyboard/mouse Assisted drag target.
+
+During an Autonomous trajectory the active connector/approach segment may
+be highlighted yellow. In Assisted the normal point moves as the tip's
+axial position changes; it is not always a fixed 150 mm waypoint.
+
+
+4. SELECTING A FLOWER
+---------------------
+1. Make sure the robot camera can see the actual white blossom. Use Manual
+   driving and, when available, Quest head control to improve the view.
+2. Wait for live vision tracks. Keep targets visible with T.
+3. Use Tab to cycle tracks, or click a visible flower marker. Clicking a
+   marker is unavailable while PC Assisted controls are using left-drag;
+   turn C off first to select by mouse.
+4. Confirm that the selected yellow marker is on the intended blossom and
+   that its normal points out of the flower surface.
+5. To return selection to automatic ranking, click Auto select flower.
+   The selector favours a suitable, clear, reachable flower and avoids
+   switching for small score changes.
+
+Tab requests a track; a stale, blocked or unreachable track can be refused.
+Track labels such as track_1 are temporary perception IDs, not permanent
+plant names. They can change after a restart.
+
+Manual/automatic FLOWER SELECTION is independent of robot MODE. For example,
+you can manually choose a flower while the robot is in Autonomous mode.
+
+The motion controller locks a verified target centre and normal for the
+current operation, so small vision updates or temporary occlusion do not
+move the goal under the tool. Changing target interrupts the current input
+or motion sequence. Stop first, select the next target, then re-enable.
+
+The Ground truth overlay checkbox shows simulator reference flowers for
+comparison. It is not a detector and does not make an undetected flower
+eligible for ordinary control. White robot surfaces can occasionally create
+false detections; always visually confirm the target before starting.
+
+
+5. MANUAL MODE
+---------------
+Select Manual with M, wait for confirmation, then press C to enable PC
+controls. The default base axes are forward X, left Y and up Z.
+
+  Up / Down arrow     Drive forward / backward, nominally 0.08 m/s.
+  Left / Right arrow  Turn left / right, nominally 0.30 rad/s.
+  I / K               Translate tool along base +X / -X.
+  J / L               Translate tool along base +Y / -Y.
+  U / O               Translate tool along base +Z / -Z.
+  Shift + I / K       Rotate tool about base X, positive / negative.
+  Shift + J / L       Rotate tool about base Y, positive / negative.
+  Shift + U / O       Rotate tool about base Z, positive / negative.
+
+These are base-frame tool commands, not screen-coordinate directions.
+When an arm key is pressed the viewer does not simultaneously drive the
+base. Release the key to stop that motion. C or Space disables PC input.
+Joint, collision and singularity guards can slow or stop the arm.
+
+Quest robot-head control:
+
+1. Keep the confirmed robot mode Manual; wear the awake, tracked headset.
+2. Release the RIGHT controller's SIDE GRIP once.
+3. Hold that grip while looking left/right and up/down.
+4. Release it to stop sending head movement. Releasing and holding again
+   recentres the relative mapping at the current head/headset orientation.
+
+This commands the robot's own pan/tilt head joints; it is not just a local
+camera effect. Headset translation and roll do not command the base or arm.
+If tracking is lost, the mode changes or the stream restarts, release then
+hold again. Quest uses a HOLD gesture; Touch X uses a separate TOGGLE gesture.
+
+
+6. ASSISTED MODE WITH KEYBOARD/MOUSE
+-----------------------------------
+1. Stop/deactivate Touch X if it is in use. Select Assisted with M.
+2. Select and visually confirm a reliable flower. Wait for Servo ready.
+3. Press C to enable PC controls.
+4. Hold the left mouse button outside the control panel and drag to move
+   the contact tip in the plane tangent to the flower surface.
+5. B toggles the local normal-alignment controller. Leave it ON while
+   approaching if the tool must keep pointing normal to the flower.
+6. Centre the tip on the normal line and check the displayed orientation
+   error. Blue connector means lateral tolerance only.
+7. Hold Z to approach along the inward flower normal; X retreats along the
+   outward normal. Release the key to stop axial demand.
+
+Movement slows near the flower. The controller keeps a nominal 2 mm
+clearance from the locked flower plane. Reach that stand-off gently rather
+than treating the display as a contact-force measurement.
+
+B is local orientation assistance. It does not run the Touch X global
+preparation planner, and may be blocked by the current arm posture. If local
+alignment cannot finish, release input, stop and reposition in Manual or
+use the Touch X preparation workflow.
+
+Keyboard/mouse uses soft lateral resistance outside the 25 mm tolerance by
+default. The enforced Touch X hemisphere described below is source-specific.
+Keyboard inward motion is not automatically withheld until B alignment is
+complete; the operator must confirm alignment before pressing Z.
+
+
+7. ASSISTED MODE WITH TOUCH X
+-----------------------------
+Start the adapter as in section 2. The following is the current intended
+one-press operation; there is no need to hold the stylus button continuously.
+
+1. Select Assisted and a reliable flower in the PC viewer. Keep PC robot
+   controls OFF with C. Wait for calibrated device, live scene and ready arm.
+2. Leave the primary stylus button released, then press it ONCE and release.
+   The primary button is SDK button 1; the second button has no additional
+   operator action assigned by this adapter.
+3. Keep the stylus in a comfortable position while preparation runs:
+     - Search for a reachable normal posture on the selected flower's axis.
+     - Plan/check the connector and the future straight approach.
+     - Move to the normal-line stand-off and verify normal alignment.
+     - Approach automatically along the normal until the tool is inside the
+       flower hemisphere. The visible hemisphere confirms successful entry.
+     - Release trajectory ownership, then guide the stylus to the saved
+       physical handover position while the robot remains still.
+     - Wait within 3 mm of that point at low speed for 0.3 seconds, then
+       rebase control and hand over to stylus translation without a jump.
+   Forces are off while the robot positions and aligns. Afterward, a bounded
+   spring/damper pull centres the stylus; keep a light grip and let it follow.
+   The initial connector can
+   reposition and rotate the arm together. If the originally requested
+   normal point is unsuitable, the planner may choose another stand-off on
+   the SAME flower normal. It does not move the flower to make it reachable.
+   Numerical planning can take about 20 seconds before movement starts;
+   the collision-checked connector then takes additional time to execute.
+4. Wait for free stylus control in the Touch X status. A "Centering Touch X"
+   message means tool movement is still held. Preparation ends at
+   a verified point inside the upper hemisphere; it stops before the flower
+   contact guard and then hands movement to the stylus.
+5. Translate the stylus:
+     Right/left   -> tool right/left in the robot-eye image.
+     Up/down      -> tool up/down in the robot-eye image.
+     Push forward -> tool farther into the robot-camera view.
+     Pull back    -> tool back toward the robot camera.
+   These axes follow the robot-eye camera, including head pan/tilt. The basis
+   is captured for each activation and remains fixed until deactivation.
+   The PC free inspection camera does not change the mapping. Default scale is
+   2 device mm to 1 robot mm (2:1). Tool velocity follows the stylus, accounting
+   for simulation speed, up to the haptic ceiling. The hemisphere, near-flower
+   slowdown and joint/collision limits still reduce speed when needed.
+   The saved physical handover position stays unchanged.
+   The launcher retains the measured physical hand directions for this
+   Touch X setup; velocity and feedback follow that same mapping.
+6. The tool keeps its axis normal to the locked flower while translating.
+   Stylus rotation does not command tool roll/pitch/yaw. Roll about the
+   tool's pointing axis is available internally for joint-posture freedom.
+7. Press the primary stylus button once more and release to deactivate
+   movement and forces. Toggle off/on from a comfortable hand position to
+   recenter. Every new activation returns to the same saved stylus point.
+   Already-aligned valid poses can skip a full robot preparation trajectory,
+   while still performing the fixed-position stylus handover.
+
+Hemisphere-wall sliding assistance:
+  After handover, press the stylus sideways into the curved hemisphere wall
+  and maintain light wall pressure. The controller gently guides the tool
+  toward the flower centre/normal axis and advances along the approach,
+  so a large forward stylus stroke is unnecessary. You also feel a small
+  forward guiding force. Leaving the wall returns to ordinary hand control,
+  preserving any forward movement you already requested. Pull back about
+  2 mm while sliding to cancel the slide, or press the button again to stop
+  all haptic input. Sideways release does not consume your forward stroke
+  or make the tool jump sideways.
+  The hemisphere, normal alignment, joint/collision limits and near-
+  flower slowdown remain active. Sliding settles just outside the existing
+  contact margin (normally about 2.5 mm clearance); ordinary control keeps
+  any remaining permitted travel. A blocked robot path still stops movement.
+
+If preparation stops, read its reason. Toggle off, wait until the arm has
+stopped and Servo is ready, correct the cause, then make a new press.
+Recovery does not automatically resume a previous activation. A mode change,
+target change, stale device/robot data or calibration loss also deactivates it.
+
+The saved point is stored in haptic/handover-position.json, in device metres.
+The chosen position is approximately (-27.7, 19.3, 26.1) mm relative to the
+Touch X base. It persists across starts and is independent of where the
+stylus starts. If you hold it away from the point, the capped force stays
+compliant and tool control waits; centring times out after 60 seconds.
+
+For a different flower: deactivate, stop motion, choose the target, confirm
+it, then reactivate. For another part of the greenhouse, switch to Manual
+and reposition the base before returning to Assisted.
+
+
+8. HEMISPHERE CONSTRAINT AND FORCE FEEDBACK
+-----------------------------------------
+In Touch X free control, the movement boundary is an outward-facing
+hemisphere centred on the selected flower:
+
+  Centre               Locked flower centre on the petal plane.
+  Outward/up direction The flower's measured surface normal.
+  Hemisphere diameter  Twice the measured flower diameter.
+  Hemisphere radius    Equal to the measured flower diameter.
+  Example              40 mm flower -> 80 mm dome diameter, 40 mm height.
+  Command/force reserve Up to 1.5 mm inside the curved boundary.
+  Flower-plane margin  Nominal 2 mm; motion behind the flower is blocked.
+
+Press the primary Touch X button once. The robot prepares its normal pose,
+then automatically approaches inside the hemisphere before stylus handover.
+The cyan translucent hemisphere and wire grid appear from the start of
+Assisted with a valid locked flower, before preparation or entry.
+They face out of the flower, including when its surface is tilted. The same
+boundary is included in the Quest robot-eye video. Another target, another
+mode hides the previous boundary; preparation keeps the current one visible.
+
+You can translate inside the volume while the tool stays normal. The curved
+wall, apex and flower plane bound motion. At the wall, virtual spring/damper
+resistance follows the SDK continuous rating, capped at 1.75 N, with a stiffer wall and early resistance shell.
+Saved-point centring stays at 0.8 N. A finite-force stylus can still be pushed
+through this feedback; robot movement stays clamped to the hemisphere. Arm reach, joint reserves and collision checks
+can further restrict the reachable volume. If no valid flower-size estimate
+is available, control waits instead of choosing an arbitrary sphere size.
+
+The feedback is computed from virtual boundaries and motion feasibility.
+It is not measured pressure against a real or simulated flower. Toggling off
+or losing valid feedback releases force. The physical-force timeout is
+100 ms. A brief feedback delay pauses control and preserves your activation
+for up to 300 ms; fresh valid feedback resumes control with force ramped from
+zero. A longer delay, a closed connection, or explicit mode/calibration/
+readiness loss deactivates control and requires a fresh button press.
+Brief command/collision-approval pauses can release physical force while
+keeping the valid activation on; the tool resumes when approval returns.
+
+The stylus returns to the saved point during handover only. Free movement
+and quick strokes do not trigger another return. For a longer approach,
+hold light pressure against the curved hemisphere wall: sliding continues toward
+the flower without a longer forward stroke. Press the primary button once
+to stop control.
+
+
+
+9. AUTONOMOUS MODE
+-------------------
+1. Deactivate Touch X and stop current PC/automatic input.
+2. Choose Autonomous with M and wait for the confirmed mode.
+3. Select and visually confirm the target flower.
+4. Click Start autonomous approach. Merely selecting Autonomous does not
+   start arm motion, and C is not its start command.
+5. Watch the phases: planning connector -> positioning at stand-off ->
+   checking/alignment -> checking final approach -> approaching -> reached.
+   The normal configured stand-off is 150 mm; the final approach is slower.
+6. Use Stop [Space] or Space to cancel the active approach. Wait for the arm
+   to stop and the confirmed mode/Servo state to settle before continuing.
+
+The Autonomous completion test is geometric, with a 3 mm target-distance
+tolerance. It differs from the nominal 2 mm Assisted flower-plane guard.
+Neither is a measurement of contact force or successful pollination.
+
+After an approach is enabled, use Stop before retrying. The explicit
+automatic Stop service returns control to Manual; check the actual mode
+label and select Autonomous again if required.
+
+If planning is blocked, improve the base position or select another flower.
+There is no automatic base repositioning or automatic sequence over all
+flowers. Do not expect an out-of-reach target to succeed by repeated starts.
+
+
+10. STOPPING, RESTARTING AND CHANGING TASKS
+-------------------------------------------
+Stop the active input first:
+  Keyboard/mouse input: release keys/mouse; C or Space disables PC controls.
+  Automatic arm path:   Stop [Space] / Space; wait for cancellation to finish.
+  Touch X input:        press the stylus button again, or run its stop file.
+  Quest head input:     release the right side grip.
+
+To stop Touch X while keeping the simulation/Quest open:
+  Double-click Stop Touch X Assisted.cmd.
+This releases SDK ownership, stops the native controller and its adapter,
+and leaves the simulation and Quest session running. Q in the native Touch X
+console also exits that controller; the stop file performs adapter cleanup.
+
+To close the complete combined setup:
+1. Run Stop Touch X Assisted.cmd if that adapter was started.
+2. Run Stop Cogrobo Quest.cmd to close the Quest viewer, stream, PC viewer
+   and simulation. It can close the computer session even if Quest is unplugged.
+
+The Quest stop file does not close the independent Touch X adapter. Closing
+the simulation makes haptic feedback inactive but does not release its SDK
+handle; use the Touch X stop file before opening manufacturer software.
+
+For a genuine fresh PC-only restart, use these as separate WSL commands:
+  python3 /home/nurchools/cogrobo_quest3/simulation-control.py stop
+  python3 /home/nurchools/cogrobo_quest3/simulation-control.py start
+
+For a fresh Quest session, stop Touch X first, then run Start Cogrobo Quest.cmd.
+Restart Touch X afterward if wanted. Wait for each launcher to finish.
+
+Closing just a viewer window is not the managed full shutdown procedure.
+The PC backend can remain running. Start without a preceding stop reuses
+that world. To recreate only a missing PC viewer while preserving physics:
+  python3 /home/nurchools/cogrobo_quest3/simulation-control.py start --reopen-viewer
+
+Use that advanced viewer-only command for PC recovery. For a missing/frozen
+Quest session, use the managed Quest restart so capture and USB reconnect
+are configured together. A full restart resets the robot and track IDs.
+
+
+11. TROUBLESHOOTING
+--------------------
+No keyboard/mouse robot response:
+  Focus the Unity window, check confirmed mode, enable C, and wait for
+  Servo ready. PC controls disable on focus loss and mode/target changes.
+  Check whether an automatic trajectory still owns the arm.
+
+Cannot click a flower in Assisted:
+  Turn C off, then click its target marker or use Tab. Left-drag belongs to
+  the Assisted cursor while PC controls are enabled. T reveals hidden markers.
+
+No reliable target / marker on a robot surface:
+  Reframe the actual blossom, wait for fresh observations and select the
+  correct track. Ground truth overlay does not repair the camera estimate.
+  A locked old target should be stopped/reselected after base repositioning.
+
+Keyboard alignment B stops before normal:
+  B performs local alignment; a joint limit can block it. Turn B off before
+  retrying. Improve the arm/base posture or use Touch X global preparation.
+
+Touch X does not move the tool:
+  Check Assisted mode, PC controls OFF, reliable selected target, calibrated
+  native session, and completed preparation. Make one fresh press after
+  releasing the button. Holding it does not repeatedly activate. Inspect
+  the Touch X status file/reason rather than moving the stylus harder.
+
+Touch X reports calibration needed after Smart Setup succeeded:
+  Close Smart Setup before starting this adapter. Leave the adapter open
+  during the comfortable workspace sweep so its own SDK session can observe
+  calibration. Stop and investigate persistent driver/communication errors.
+
+Smart Setup cannot detect Touch X:
+  Run Stop Touch X Assisted.cmd and close other readers first. Launch Smart
+  Setup from its installed folder/normal shortcut. Starting it with the WSL
+  project as its working directory previously caused a missing QML-file error.
+
+Preparation says blocked / unreachable / joint limit:
+  Deactivate and wait for the arm to stop. Read the reason, switch to Manual
+  and improve the base position, or choose another real flower. The bounded
+  planner tries other arm postures/normal stand-offs but retains all limits.
+
+Quest video works but the robot head does not move:
+  Select Manual. Wear the headset, check tracking and controller connection,
+  then release and hold the RIGHT SIDE GRIP again. Assisted/Autonomous keep
+  video live but intentionally reject Quest head commands.
+
+Quest image freezes or shows stale robot data:
+  Compare against PC robot-eye view (R). Check USB, awake headset and the
+  advancing stream time/status. A live timestamp with a stationary robot
+  is different from a frozen frame; stale robot data means the simulation
+  pose stream needs attention. Stop input before restarting the session.
+
+Quest not detected / USB debugging prompt absent:
+  Wake/unlock the headset, check a data-capable cable and developer mode.
+  The configured Windows adb.exe is under
+  C:\Users\hp\AppData\Local\CogroboQuest\platform-tools.
+  The current launcher is paired to this project's specific Quest serial;
+  another headset requires configuration, not just another USB port.
+
+Mode switch appears pending / Servo waiting:
+  Wait for homing, prior trajectory termination and Servo resume. Inputs
+  stay disabled during handover. Check the reason/logs if it does not settle.
+  Do not launch a second simulation or device reader to work around it.
+
+PC viewer absent while backend is running:
+  Use the viewer-only recovery command in section 10. If startup reports
+  a WSL GPU adapter lock, follow the reported WSL recovery after closing
+  this session; it is a graphics/runtime problem, not flower reachability.
+
+
+12. LOGS, RECORDINGS AND OPERATING LIMITS
+-----------------------------------------
+Project integration logs:
+  logs/bridge-launcher.log               Quest connection/video/head health.
+  logs/touchx-assisted-status.json       Latest haptic state and stop reason.
+  logs/touchx-assisted-bridge.log        Adapter events and errors.
+  %LOCALAPPDATA%\CogroboTouchX\assisted.log   Windows Touch X controller log.
+
+Simulation workspace:
+  /home/nurchools/cogrobo_proj/strawberry_sim_ws/run/gazebo-background.log
+  /home/nurchools/cogrobo_proj/strawberry_sim_ws/run/unity-player.log
+
+Existing saved viewer clips are under this project's recordings/ folder.
+Ordinary start files do not start a new recording automatically. For screen
+recording, leave the viewer open, select the desired camera with R and use
+the PC's recording software. Capture the Unity viewer rather than a launcher
+console; keep keyboard focus on the viewer when driving it.
+
+The latest software reliability report is:
+  logs/assisted-planning-reliability-20261117.json
+It records 9 successful activations across 3 live detected flowers and 4
+fresh-start scenarios, plus 275 passed regression tests (14 opt-in skips).
+The end-to-end Touch X check used software input; physical force feel was
+not retested in that update. These results do not guarantee every flower
+is reachable from every base pose.
+
+This installation controls a simulated robot. Plants are visual meshes;
+the geometric flower-plane stop and virtual haptic wall do not reproduce
+petal deformation, contact pressure or a real pollination process. Use the
+normal, distance, readiness and stop-reason displays to judge the operation.
+
+For model equations, perception details, trajectory validation, exact source
+paths and configuration defaults, see TECHNICAL-REFERENCE.txt.
+
+2026-11-25 haptic update: the wall is firmer (1200 N/m, 1.5 N total cap),
+its force rises promptly, and automatic Touch X preparation/approach use
+5x speed settings. Distance gain remains 2 device mm to 1 simulation mm.
+Finite force feedback can still be overpowered; the simulated tip and its
+checked path remain bounded.
+
+Current Touch X profile (2026-11-25): requested robot-stage speeds are 10x
+the previous profile. Automatic positioning/approach requests are 1.5 and
+0.25 m/s; free control requests up to 3.0 m/s. Actual motion obeys the
+robot's hard joint, collision and hemisphere limits. Distance stays 2:1.
+The wall cap is the SDK continuous rating, up to 1.75 N; centring stays
+gentle at 0.8 N. This is a finite-force virtual fixture, not a physical lock.

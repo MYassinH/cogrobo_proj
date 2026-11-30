@@ -22,6 +22,7 @@ from flower_transform import from_tf
 from flower_assistance import AlignmentRecovery,CursorPID,assisted_velocity,cross
 from flower_posture import ArmPosture
 from flower_redundancy import solve_posture,limit_approved_velocity
+from flower_workspace import flower_radius
 
 
 class AssistedController(Node):
@@ -86,15 +87,21 @@ class AssistedController(Node):
         try:
             command=json.loads(message.data)
             if type(command.get('enabled')) is not bool: return
-            for key,default in [('alignNormal',False),('mouseActive',True)]:
+            for key,default in [('alignNormal',False),('mouseActive',True),('postureOnly',False),('cylinderConstraint',False),('hemisphereConstraint',False)]:
                 if type(command.get(key,default)) is not bool: return
                 command.setdefault(key,default)
+            if command['hemisphereConstraint'] and command['cylinderConstraint']:return
             if command['enabled'] and not -.05 <= time.monotonic()-float(command['receivedAt']) <= .20:
                 return  # A queued old command cannot acquire a fresh receipt timestamp.
             values=command['planeTarget']
             if len(values)!=3 or not all(math.isfinite(v) for v in (*values,command['advance'],command['speed'],command['targetLastSeen'])): return
             if type(command['targetId']) is not int: return
-            if not -1. <= command['advance'] <= 1. or not .005 <= command['speed'] <= .15: return
+            if not -1. <= command['advance'] <= 1. or not .005 <= command['speed'] <= (3.0 if command['hemisphereConstraint'] else .15): return
+            feed_forward=command.get('feedForwardVelocity')
+            if feed_forward is not None:
+                if not command['hemisphereConstraint'] or not isinstance(feed_forward,list) or len(feed_forward)!=3:return
+                if not all(type(v) in (int,float) and math.isfinite(v) for v in feed_forward):return
+                if math.hypot(*feed_forward)>3.000000001:return
             if self.mode.get('mode')!='assisted' or self.mode.get('pending'): return
         except (ValueError,KeyError,TypeError): return
         # Keep the original bridge receipt time: a delayed/repeated packet must
@@ -160,7 +167,11 @@ class AssistedController(Node):
         if np.linalg.norm(toward)<=self.settings['line_tolerance']:
             toward=center-np.asarray(tip.translation)
         directions=(toward,-normal,velocity)
-        token=(target['id'],target['lastSeen']);gesture=(command['mouseActive'],command['advance'])
+        # Velocity-following changes advance every device sample. Reuse only
+        # the already collision-approved joint ray for the same gesture; the
+        # limiter below still checks every new direction, speed and boundary.
+        advance_gesture=('velocity-follow' if command.get('feedForwardVelocity') is not None else command['advance'])
+        token=(target['id'],target['lastSeen']);gesture=(command['mouseActive'],advance_gesture,command.get('cylinderConstraint',False),command.get('hemisphereConstraint',False))
         def matches(proposal):
             return (proposal['target']==token and proposal['gesture']==gesture and now-proposal['at']<=.15 and
                     max(abs(q-proposal['q']))<=.035)
@@ -179,7 +190,12 @@ class AssistedController(Node):
             self.posture_requested_at=now
             solution=solve_posture(model,self.joints,tip_offset,velocity,angular,directions,
                                    previous=self.last_joint_velocity,
-                                   plane=(normal,center,self.settings['contact_margin']))
+                                   max_joint_speed=2.35 if command.get('hemisphereConstraint',False) else .35,
+                                   joint_speed_scale=1. if command.get('hemisphereConstraint',False) else .3,
+                                   max_angular_speed=2. if command.get('hemisphereConstraint',False) else .2,
+                                   plane=(normal,center,self.settings['contact_margin']),
+                                   cylinder=(normal,center,self.settings['line_tolerance']) if command.get('cylinderConstraint',False) else None,
+                                   hemisphere=(normal,center,flower_radius(target),self.settings['contact_margin']) if command.get('hemisphereConstraint',False) else None)
             if solution is not None:
                 futures=[]
                 for step in solution.path:
@@ -193,7 +209,9 @@ class AssistedController(Node):
         if approved:
             solution=approved['solution']
             dq,applied_scale=limit_approved_velocity(model,self.joints,tip_offset,solution.velocities,
-                velocity,angular,normal,center,self.settings['line_tolerance'],self.settings['contact_margin'])
+                velocity,angular,normal,center,self.settings['line_tolerance'],self.settings['contact_margin'],
+                cylinder_radius=self.settings['line_tolerance'] if command.get('cylinderConstraint',False) else None,
+                hemisphere_radius=flower_radius(target) if command.get('hemisphereConstraint',False) else None)
             self.last_joint_velocity=dq.tolist()
             self.posture_report={'postureActive':True,'postureStatus':'Continuous shoulder/elbow/wrist optimisation',
                 'postureTaskScale':solution.scale,'postureNullSpeed':solution.null_speed,
@@ -261,12 +279,17 @@ class AssistedController(Node):
                 raise ValueError('Cursor target is too far away; release and drag again')
             linear,angular,feedback=assisted_velocity(tip.translation,wrist.translation,wrist.rotation,
                 target['position'],target['normal'],command['planeTarget'],command['advance'],command['speed'],
-                alignment_enabled=command['alignNormal'],
+                alignment_enabled=command['alignNormal'],cylinder_constraint=command.get('cylinderConstraint',False),
+                hemisphere_radius=flower_radius(target) if command.get('hemisphereConstraint',False) else None,
+                response_scale=20. if command.get('hemisphereConstraint',False) else 1.,
+                feed_forward_velocity=command.get('feedForwardVelocity'),
                 mouse_active=command['mouseActive'],pid=self.pid,measured_velocity=self.tip_velocity,
                 dt=dt,latency=.20+max(0.,age),**self.settings)
             linear,angular=rotate(base_from_world.rotation,linear),rotate(base_from_world.rotation,angular)
             received_at=command['receivedAt']
-            if command['alignNormal']:
+            # Optional Touch X positioning reuses the same collision-approved
+            # posture solver with zero pointing rate, before normal alignment.
+            if command['alignNormal'] or command['postureOnly']:
                 local_target=dict(target,centerBase=compose(base_from_world,
                     type(tip)(tuple(target['position']),(0.,0.,0.,1.))).translation,
                     normalBase=rotate(base_from_world.rotation,target['normal']))
@@ -282,7 +305,7 @@ class AssistedController(Node):
                 'Near flower: inward resistance increasing; X retreats' if feedback['approachGain']<1. and command['advance']>0 else
                 'Assisted: drag sideways; Z inward / X outward; B alignment'))
             status.update(self.posture_report)
-            if command['alignNormal'] and status['reason'].startswith('Assisted:'):
+            if (command['alignNormal'] or command['postureOnly']) and status['reason'].startswith('Assisted:'):
                 status['reason']=self.posture_report.get('postureStatus','Continuous normal alignment')
             limits={1:'Servo slowing near singularity',2:'Servo stopped at singularity',
                     3:'Servo slowing near collision',4:'Servo stopped for collision',
@@ -304,6 +327,7 @@ class AssistedController(Node):
             kind='twist';values=[output.twist.linear.x,output.twist.linear.y,output.twist.linear.z,
                                 output.twist.angular.x,output.twist.angular.y,output.twist.angular.z]
         self.command_output.publish(String(data=json.dumps({'kind':kind,'values':values,'enabled':active,
+                                    'hemisphereConstraint':bool(active and command.get('hemisphereConstraint',False)),
                                     'receivedAt':received_at,'generatedAt':now})))
         self.twist.publish(output); self.clutch.publish(Bool(data=active))
         self.status.publish(String(data=json.dumps(status,allow_nan=False)))

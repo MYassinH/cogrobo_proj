@@ -1,0 +1,23 @@
+Double-click these files on the Windows desktop:
+
+Start Cogrobo Quest.cmd
+  Connect and wake the Quest 3 first. USB debugging must be authorized.
+  Closes the previous session and starts the simulation from the beginning.
+  Wait for READY (startup can take a few minutes).
+  Opens the laptop simulation and Quest robot-eye viewer over USB.
+  Wear the headset, release the right side grip, then hold it for head control.
+
+Stop Cogrobo Quest.cmd
+  Closes the headset viewer, USB stream, laptop viewer, and simulation.
+  Also closes the computer session if the headset is unplugged.
+
+Keep the USB cable connected during streaming.
+Wait for one start/stop operation to finish before running the next.
+Closing the command window after READY does not stop the simulation.
+
+Linux terminal equivalents:
+  python3 /home/nurchools/cogrobo_quest3/quest-control.py start
+  python3 /home/nurchools/cogrobo_quest3/quest-control.py stop
+
+Logs: /home/nurchools/cogrobo_quest3/logs/
+ADB tools: C:\Users\hp\AppData\Local\CogroboQuest\platform-tools

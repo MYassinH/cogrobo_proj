@@ -1,0 +1,46 @@
+HAPTIC ALIGNMENT REPAIR — APPROVED AND IMPLEMENTED
+
+Observed failure
+The last physical trial did not reach free haptic control. It entered the
+25 mm blue tolerance but did not complete normal alignment. The read-only
+joint diagnostic found arm_4_joint only 0.00457 rad from its upper limit.
+The local controller reduces normal-acquisition speed near that limit.
+The existing motion limits must remain enabled.
+
+Concrete proposed sequence
+1. A physical button press toggles Touch X on. Capture the selected flower and
+   the blue marker (the current tip's closest point on the flower normal).
+2. Ask the existing FlowerMotionController to prepare that pose in Assisted
+   mode, through a new opt-in haptic preparation request. Reuse its existing
+   collision-checked Cartesian path and joint-space connector planner so the
+   arm can change posture. Check the measured marker endpoint, not just entry
+   into the larger blue tolerance region.
+3. Use its existing normal-alignment waypoints and alternative wrist rolls.
+4. Stop the automatic sequence after alignment. Resume Servo and hand over
+   to 1:1 stylus translation, maintaining normal orientation and the existing
+   movement/force limits. Inward approach to the flower then follows the stylus.
+5. A second physical press deactivates input, cancels any preparation execution,
+   and releases haptic force. Mode changes, stale data and connection loss also
+   cancel activation; recovery requires a fresh press.
+
+Scope requiring approval
+Extend the shared flower_motion_controller.py with an opt-in preparation
+request, activation heartbeat, and a stop-after-alignment endpoint. Extend only
+the optional haptic bridge to request preparation and wait for measured handover.
+Reuse the existing arm-ownership acknowledgement, exact trajectory goal UUID,
+Servo pause/resume, collision checking, joint limits and cancellation logic.
+Keep the existing Manual/Autonomous defaults and Quest code unchanged.
+
+Why approval is required
+Automatic approval review rejected applying this controller extension because
+adding planner ownership and handover behavior conflicts with the instruction
+not to change existing simulation mechanisms. The shared arm-control path makes
+this a broader change than the optional Touch X input toggle. The user subsequently approved this change explicitly. The extension is now
+applied; physical validation is recorded in logs/haptic-integration-validation.json.
+
+Validation required after approval
+- Regression tests for original Manual/Assisted/Autonomous behavior.
+- Isolated tests for activation, preparation, cancellation and Servo ownership.
+- Live verification of measured marker arrival, normal alignment, and stylus
+  handover; verify toggle-off during both planning and execution.
+- Check the existing Quest robot-eye stream remains live in every mode.

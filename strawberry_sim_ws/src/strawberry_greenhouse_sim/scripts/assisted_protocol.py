@@ -4,6 +4,7 @@ import math
 
 JOINT_NAMES=tuple(f'arm_{i}_joint' for i in range(1,8))
 MAX_JOINT_SPEED=.4
+HAPTIC_MAX_JOINT_SPEED=2.35  # Largest arm-joint URDF rate; the solver/Servo apply each joint's limit.
 
 
 def decode_command(data,now):
@@ -18,6 +19,9 @@ def decode_command(data,now):
     size={'stop':0,'twist':6,'joint':7}[kind]
     if not isinstance(values,list) or len(values)!=size:raise ValueError('Invalid command dimensions')
     if any(type(v) not in (int,float) or not math.isfinite(v) for v in values):raise ValueError('Invalid command values')
-    if kind=='joint' and any(abs(v)>MAX_JOINT_SPEED for v in values):raise ValueError('Joint speed exceeds bound')
+    hemisphere=value.get('hemisphereConstraint',False)
+    if type(hemisphere) is not bool:raise ValueError('Invalid hemisphere flag')
+    limit=HAPTIC_MAX_JOINT_SPEED if hemisphere else MAX_JOINT_SPEED
+    if kind=='joint' and any(abs(v)>limit for v in values):raise ValueError('Joint speed exceeds bound')
     return dict(kind=kind,enabled=value['enabled'] and kind!='stop',values=values,
-                receivedAt=received,generatedAt=generated)
+                receivedAt=received,generatedAt=generated,hemisphereConstraint=hemisphere)

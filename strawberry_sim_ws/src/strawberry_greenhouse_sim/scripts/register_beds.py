@@ -2,6 +2,7 @@
 """Add the two raised beds to MoveIt's collision scene."""
 
 import math
+import copy
 import sys
 import time
 
@@ -29,7 +30,9 @@ def bed_object(name, world_y, start_x, start_y, start_yaw):
     obj.id = f"strawberry_{name}_raised_bed"
     box = SolidPrimitive()
     box.type = SolidPrimitive.BOX
-    box.dimensions = [8.3, 0.85, 0.34]
+    # One millimetre of conservative padding on each face bounds the
+    # half-millimetre localization equivalence used for confirmed scene reuse.
+    box.dimensions = [8.302, 0.852, 0.342]
     obj.primitives.append(box)
     pose = Pose()
     pose.position.x = math.cos(start_yaw) * dx + math.sin(start_yaw) * dy
@@ -50,6 +53,86 @@ def localized_bed_object(name, world_y, odom_from_world):
     pose.position.x, pose.position.y, pose.position.z = bed.translation
     pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w = bed.rotation
     return obj
+
+
+def same_bed_geometry(first, second):
+    """Reuse only acknowledged boxes, within their conservative padding.
+
+    Bound the displacement of every corner, including quaternion rotation;
+    timestamps alone do not change geometry. Unknown shapes always need an ack.
+    """
+    if first is None or second is None:
+        return False
+    a, b = first.scene.world.collision_objects, second.scene.world.collision_objects
+    if len(a) != 2 or len(b) != 2:
+        return False
+    def vector(p):
+        return (p.x, p.y, p.z)
+    def rotation(q):
+        return (q.x, q.y, q.z, q.w)
+    for x, y in zip(a, b):
+        if (x.id != y.id or x.header.frame_id != y.header.frame_id or
+                x.operation != CollisionObject.ADD or y.operation != CollisionObject.ADD or
+                x.meshes or y.meshes or x.planes or y.planes or
+                len(x.primitives) != 1 or len(y.primitives) != 1 or
+                len(x.primitive_poses) != 1 or len(y.primitive_poses) != 1 or
+                x.primitives[0].type != SolidPrimitive.BOX or
+                x.primitives != y.primitives or x.pose != y.pose):
+            return False
+        xp, yp = x.primitive_poses[0], y.primitive_poses[0]
+        qx, qy = rotation(xp.orientation), rotation(yp.orientation)
+        if any(abs(math.hypot(*q)-1.) > 1e-8 for q in (qx,qy)):
+            return False
+        chord = min(math.dist(qx,qy), math.dist(qx,[-v for v in qy]))
+        radius = .5*math.hypot(*x.primitives[0].dimensions)
+        # Quaternion chord bounds rotation displacement by 2*chord*radius.
+        displacement = math.dist(vector(xp.position),vector(yp.position))+2*chord*radius
+        if not math.isfinite(displacement) or displacement > .0005:
+            return False
+    return True
+
+
+class SceneUpdate:
+    """Retry a missing scene-service reply before the existing readiness lease expires."""
+    EXPIRED = "expired"
+
+    def __init__(self, client, timeout=.2, confirmed=None):
+        self.client, self.timeout = client, timeout
+        self.future = None
+        self.started = 0.
+        self.confirmed = copy.deepcopy(confirmed)
+        self.request = None
+
+    def matches(self, request):
+        return self.future is None and same_bed_geometry(self.confirmed, request)
+
+    def start(self, request, now):
+        if self.future is not None:
+            raise RuntimeError("A scene update is already pending")
+        self.request = copy.deepcopy(request)
+        self.future = self.client.call_async(request)
+        self.started = now
+
+    def poll(self, now):
+        if self.future is None:
+            return None
+        if not self.future.done():
+            if now-self.started <= self.timeout:
+                return None
+            expired, self.future = self.future, None
+            self.client.remove_pending_request(expired)
+            expired.cancel()
+            self.confirmed = None
+            return self.EXPIRED
+        future, self.future = self.future, None
+        try:
+            response = future.result()
+            success = response is not None and response.success
+            self.confirmed = self.request if success else None
+            return success
+        except Exception:
+            self.confirmed = None
+            return False
 
 
 def main():
@@ -108,7 +191,9 @@ def main():
             return request
         # MoveIt's service can become ready before robot_state_publisher has
         # connected odom to its base_footprint planning frame.
+        confirmed_request = None
         def apply_scene():
+            nonlocal confirmed_request
             try:
                 request = scene_request()
             except (TransformException, ValueError):
@@ -116,7 +201,10 @@ def main():
                 return False
             future = client.call_async(request)
             rclpy.spin_until_future_complete(node, future, timeout_sec=10.0)
-            return future.done() and future.result() is not None and future.result().success
+            success = future.done() and future.result() is not None and future.result().success
+            if success:
+                confirmed_request = request
+            return success
 
         deadline = time.monotonic() + 60.0
         while time.monotonic() < deadline and rclpy.ok():
@@ -133,23 +221,33 @@ def main():
                                ("; following gazebo_world corrections at 2 Hz" if localized else ""))
         if localized:
             ready.publish(Bool(data=True))
-            pending = None
+            update = SceneUpdate(client, confirmed=confirmed_request)
             next_update = 0.0
             while rclpy.ok():
                 rclpy.spin_once(node, timeout_sec=0.1)
-                if pending is not None:
-                    if not pending.done():
+                if update.future is not None:
+                    result = update.poll(time.monotonic())
+                    if result is None:
                         continue
-                    response = pending.result()
-                    if response is None or not response.success:
-                        node.get_logger().error("MoveIt rejected the corrected raised-bed positions")
-                    ready.publish(Bool(data=response is not None and response.success))
-                    pending = None
+                    if result == SceneUpdate.EXPIRED:
+                        # Do not claim success for an unanswered request. Retry
+                        # promptly; consumers retain their original 1 s watchdog.
+                        next_update = 0.0
+                        node.get_logger().warn("Scene application reply expired; retrying fresh bed positions",
+                                               throttle_duration_sec=5.0)
+                    else:
+                        if not result:
+                            node.get_logger().error("MoveIt rejected the corrected raised-bed positions")
+                        ready.publish(Bool(data=result))
                 if time.monotonic() < next_update:
                     continue
                 next_update = time.monotonic() + .5
                 try:
-                    pending = client.call_async(scene_request())
+                    request = scene_request()  # Still requires fresh localization.
+                    if update.matches(request):
+                        ready.publish(Bool(data=True))
+                    else:
+                        update.start(request, time.monotonic())
                 except (TransformException, ValueError) as error:
                     ready.publish(Bool(data=False))
                     node.get_logger().warn(f"Cannot update raised beds: {error}", throttle_duration_sec=5.0)

@@ -1,0 +1,1220 @@
+COGROBO GREENHOUSE SIMULATION — TECHNICAL REFERENCE
+Updated: 25 November 2026
+Companion: OPERATOR-GUIDE.txt in this folder.
+
+Scope: the CURRENT LOCAL integration, not an unmodified upstream checkout.
+Repository: https://github.com/MYassinH/cogrobo_proj
+Integration root (I): /home/nurchools/cogrobo_quest3
+Simulation workspace (W): /home/nurchools/cogrobo_proj/strawberry_sim_ws
+Simulation package (S): W/src/strawberry_greenhouse_sim
+Vision package (V): W/src/strawberry_flower_vision
+PC viewer source (U): W/vr_preview/Assets/Scripts
+
+Paths using I/, W/, S/, V/ or U/ below are relative to those definitions.
+Numbers are checked-in local defaults unless explicitly described as measured.
+Launch arguments, ROS parameters or local video settings can override them.
+
+CONTENTS
+1. Architecture and mode responsibilities
+2. Geometry, frames and robot model
+3. Perception model and target selection
+4. Base locomotion and localization
+5. Manual arm control and common command gate
+6. Assisted control: geometry, velocity and joint posture
+7. Touch X automatic preparation and handover
+8. Autonomous end-effector path planning
+9. Touch X mapping and physical force rendering
+10. Quest 3 video and robot-head control
+11. Timing, ownership, cancellation and restart behaviour
+12. Verification evidence and model limitations
+13. Source/configuration index and inspection commands
+
+
+1. ARCHITECTURE AND MODE RESPONSIBILITIES
+-----------------------------------------
+The backend is ROS 2 Humble with Gazebo Classic 11, ros2_control and MoveIt 2.
+The PC Unity application renders the greenhouse and sends desktop commands.
+Quest is a robot-eye display plus a head-pose input. The Windows Touch X
+controller owns the manufacturer's SDK; a WSL adapter connects it to ROS.
+
+Data and command paths:
+
+  Gazebo head RGB + depth + intrinsics
+      -> flower perception -> fixed-frame tracks -> target selector
+      -> motion controller's frozen target centre/normal
+
+  PC Manual keys -> vr_state_bridge -> hand twist/clutch ----+
+  PC Assisted cursor -> vr_state_bridge -> Assisted control -+-> gate
+  Touch X -> native SDK app -> haptic bridge -> Assisted ----+    |
+                                                               v
+                                                    MoveIt Servo
+                                                               |
+                                                    arm_controller
+
+  Autonomous / Touch X preparation -> MoveIt planning services
+      -> ownership acknowledgement + pause Servo
+      -> checked/retimed ExecuteTrajectory -> resume Servo
+
+  Gazebo/ROS transforms + vision/motion state -> vr_state_bridge
+      -> PC Unity scene -> robot-eye stereo JPEG -> TLS bridge -> Quest
+
+  Quest tracked yaw/pitch + right-grip hold -> head policy
+      -> head_controller trajectory -> actual simulated head joints
+
+Mode              Base input       Arm/tool control           Quest head
+Manual            PC arrows        PC Cartesian twist         Enabled by grip
+Assisted, PC       Disabled by UI   Cursor + axial + optional B Disabled
+Assisted, Touch X  Disabled by UI   Prepared normal/hemisphere    Disabled
+Autonomous        Disabled by UI   Explicit planned sequence   Disabled
+
+Quest video continues in every mode. A mode transition clears input, and
+ordinary PC controls require explicit re-enabling. Autonomous mode selection
+and autonomous approach activation are separate operations.
+
+The RGB-D perception, tracking and selection pipeline is shared across all
+three modes. Changing mode changes motion authority and assistance, rather
+than selecting a different flower detector or locomotion model.
+
+Base restrictions above describe this integrated viewer's controls. Other
+independent ROS publishers are not a new navigation system, and base motion
+during an arm trajectory causes its consistency checks to fail.
+
+
+2. GEOMETRY, FRAMES AND ROBOT MODEL
+------------------------------------
+ROS convention: X forward, Y left, Z up; positions in metres, angles in
+radians. Unity conversion used by the preview maps a ROS point (x,y,z) to
+Unity (-y,z,x), with corresponding orientation conversion.
+
+Important frames:
+  gazebo_world             Drift-corrected simulator world used by default
+                           vision, target locks and preview.
+  world / odom             Existing launch/odometry frames; world has an
+                           initial static relation to odom in this setup.
+  base_footprint/base_link  Base/planning reference and Manual command frame.
+  arm_tool_link            Wrist/end-effector link understood by MoveIt.
+  gripper_grasping_frame   Model's grasp reference; not the front contact tip.
+  flower_contact_tip      Extra TF frame for the actual finger-front contact.
+  camera optical frame    RGB-D pinhole projection reference.
+
+The contact tip is gripper_grasping_frame translated +0.09875 m along its
+local X. With this PAL gripper geometry, the wrist-to-contact offset is
+approximately 0.23995 m. The controller reads current transforms instead
+of treating the wrist origin as the contact point. MoveIt FK requests use
+the URDF grasp reference and then compose the extra contact offset.
+
+For each locked flower:
+  c       = contact centre in gazebo_world
+  n       = unit outward surface normal
+  -n      = inward approach direction
+  d       = stand-off distance, normally 0.15 m
+  s       = c + d n
+  p       = measured front contact-tip position
+  h       = (p-c) dot n                    signed axial clearance
+  r_vec   = (p-c) - h n                    lateral displacement
+  rho     = ||r_vec||                      radial error
+  b       = c + h n                        nearest normal-line point
+
+FlowerDetection.contact_pose has local +Z along n. The TIAGo tool points
+along arm_tool_link +X. Normal alignment therefore makes the tool's +X point
+along -n, not along the flower pose's +Z.
+
+The seven-joint arm uses the current URDF origins, axes, hard/soft limits and
+forward kinematics T(q). The Assisted model takes the intersection of hard
+and soft joint bounds and reserves another 0.1 rad on each side. The torso
+and base are measured context, not extra degrees of freedom in group arm.
+Startup sets torso lift to 0.25 m, head pan 0 and tilt -0.65 rad, and moves
+the seven arm joints to the measured greenhouse home pose. Servo starts
+only after that home operation succeeds.
+
+Actual arm hard limits in the current preview URDF, rad:
+  arm_1:  0.0000 ..  2.7489       arm_5: -2.0944 ..  2.0944
+  arm_2: -1.5708 ..  1.0908       arm_6: -1.4137 ..  1.4137
+  arm_3: -3.5343 ..  1.5708       arm_7: -2.0944 ..  2.0944
+  arm_4: -0.3927 ..  2.3562
+These are descriptive physical limits, not the narrower command envelope.
+The current /robot_description is the runtime authority.
+
+
+3. PERCEPTION MODEL AND TARGET SELECTION
+----------------------------------------
+3.1 Active input and detector
+
+The default active detector is a classical colour-plus-depth pipeline,
+ColorDepthDetector. It is NOT a loaded YOLO network. Both the launch default
+and flower_vision.yaml specify detector: color; yolo.model_path is empty.
+
+Inputs are Gazebo's aligned head-camera streams:
+  /head_front_camera/rgb/image_raw       colour, converted to BGR
+  /head_front_camera/depth/image_raw     float depth in metres
+  /head_front_camera/depth/camera_info  pinhole intrinsics
+
+The node uses approximate three-topic synchronization: queue 10, slop 0.05 s.
+Reliable image QoS is configured for the installed PAL camera/DDS setup.
+Processing is limited to 10 Hz. A bounded queue retains synchronized frames
+while image-time TF arrives; the newest transformable frame is processed
+and older frames are discarded. TF timeout is 1 wall second in the YAML;
+using latest TF for an older image is disabled by default. This avoids
+turning camera motion/TF latency into incorrect world flower coordinates.
+
+Colour/depth candidate checks:
+  HSV saturation <= 70; value >= 110; RGB channel spread <= 60.
+  Valid depth in 0.45–1.60 m range, with at least 12 candidate pixels.
+  Morphological/connected-component grouping and median-depth filtering
+  within 0.03 m remove noise and mixed depths.
+  Components within 0.03 m can be merged in metric space.
+  Estimated blossom extent must be 0.012–0.080 m, aspect ratio <= 4.
+  Expected diameter for the size-confidence term is 0.040 m.
+  Flat bright surfaces are rejected using surrounding inverse-depth/plane
+  checks, followed by the common pose/surround checks below.
+
+The detector currently labels eligible blossoms "open". There is no active
+multi-class flower maturity, disease or pollination classifier.
+
+3.2 Contact point and normal estimation
+
+Backproject a valid depth pixel (u,v,z):
+  X = (u-cx) z/fx, Y = (v-cy) z/fy, Z = z.
+
+Depth points under the candidate mask are trimmed around median depth.
+A RANSAC plane is fitted, followed by the geometry fitter's inlier refinement:
+  minimum points 15; inlier threshold 0.004 m; 60 RANSAC iterations.
+
+The plane normal is oriented toward the camera. The filled 2-D blossom
+silhouette's centroid defines a camera ray; intersection with the fitted
+plane estimates the flower centre, including the non-white centre of the
+blossom. If that intersection is invalid or over 0.05 m from the plane
+point, the inlier 3-D centroid is used. Diameter is twice the 95th percentile
+in-plane radial distance. A no-plane fallback estimates median position
+and camera-facing direction at low quality (at most 0.1).
+
+Pose quality combines point count, inlier fraction, plane RMS and view angle:
+  q_points  = min(1, number_of_points/120)
+  q_inliers = clip((inlier_ratio-0.4)/0.5, 0, 1)
+  q_rms     = clip(1 - RMS/plane_threshold, 0, 1)
+  q_view    = clip((view_cos-0.2)/0.8, 0, 1)
+  quality   = q_points * (0.5+0.5*q_inliers)
+             * (0.6+0.4*q_rms) * (0.3+0.7*q_view).
+
+The common pipeline requires quality >= 0.05. It rejects a surrounding
+coplanar fraction above 0.30 using a 0.006 m plane tolerance, and rejects
+edge candidates whose surroundings cannot be checked reliably. A world-
+height filter keeps centres between 0.42 and 1.20 m.
+
+The node transforms the centre and normal at the image timestamp into the
+fixed frame. It forms contact pose, approach direction -n and stand-off c+d n.
+It also counts scene depth points within a forward clearance cylinder:
+  radius 0.020 m, length 0.150 m, skip first 0.012 m near the petals.
+This count is a visible-depth obstruction heuristic, not a full robot
+collision certificate. This 20 mm PERCEPTION cylinder is distinct from
+the flower-sized TOUCH X movement hemisphere.
+
+3.3 Tracking
+
+Tracks use greedy nearest-neighbour association in the fixed 3-D frame,
+within 0.04 m. New tracks get monotonically assigned IDs within that process.
+Three matched observations confirm a track. Position smoothing uses:
+  alpha = 0.3 * (0.5 + 0.5*observation_quality)
+  p_new = p_old + alpha*(observation-p_old).
+Normal blending is similarly quality-weighted and renormalized, with sign
+consistency to avoid cancellation by a flipped observation. The tracker
+also retains diameter, confidence, quality, hit count and last observation.
+
+Confirmed tracks persist out of view. Repeated misses prune tracks expected
+to be visible (configured max_misses 8); tentative tracks have a shorter
+miss allowance. Persistence is not proof that the observation is fresh.
+last_seen retains the actual observation timestamp; it is not restamped
+merely because a remembered track is republished.
+
+3.4 Ranking, eligibility and target lock
+
+The selector ranks "open" tracks with at least 3 hits, age <= 30 s and no
+more than 40 blocking points. A known failed IK result makes a target
+ineligible. Unknown reachability can be considered pending further checks.
+
+Its suitability is a weighted mean of:
+  quality, detector confidence,
+  exp(-horizontal_base_distance/0.6),
+  clip((normal_facing_cos+1)/2,0,1),
+  exp(-blocking_points/15),
+  reachability (yes=1, unknown=0.5, no=0).
+Weights are 1 for the first five terms and 2 for reachability. Known
+unreachable scores are reduced further. Auto selection retains the current
+eligible target unless another improves the score by at least 0.1.
+Explicit track selection overrides auto choice but not eligibility checks.
+
+Reachability uses /compute_ik, group arm, arm_tool_link, timeout 0.5 s,
+at the stand-off while preserving the current wrist orientation by default.
+At most three requests are made per cycle; results are cached and
+invalidated when target/base/tool context changes. This is a preliminary
+IK test, not a guarantee of a later normal-aligned, collision-free approach.
+
+The motion controller applies stricter acquisition checks: at least 5 hits,
+confidence >= 0.5, pose quality >= 0.2 and a recent observation (0.5 s).
+It freezes centre/normal in gazebo_world for the operation. Subsequent
+noisy observations do not drag the locked goal around. Switching target
+invalidates existing input/plans; a new operation needs a verified target.
+
+Main outputs:
+  /flower_vision/detections       Single-frame estimates, untracked IDs.
+  /flower_vision/flowers          Tracked fixed-frame blossoms.
+  /flower_vision/ranked           Suitability-ranked tracks.
+  /flower_vision/selected_target  Selected FlowerDetection.
+  /flower_vision/selected_id      Selected ID, or -1.
+  /flower_vision/select_id        Requested ID; -1 requests automatic selection.
+  /flower_vision/debug_image      RGB detection/pose diagnostic overlay.
+
+3.5 Optional learned perception and reference geometry
+
+An alternative Ultralytics YOLO backend is implemented. It requires an
+explicit model_path and dependency installation; selecting YOLO with no
+weights raises an error. Defaults: confidence 0.35, image size 640, device
+auto. Segmentation masks can feed the same depth/pose pipeline; a box-only
+detector derives petal pixels within the box. The same geometry checks,
+tracking and target-selection stages remain downstream.
+
+The repository includes a dataset recorder, ground-truth projection labels,
+offline evaluation and strawberry_flower_vision/tools/train_yolo.py. These
+are training/evaluation utilities, not evidence of an active trained model
+or an accuracy result.
+Current labels contain the "open" class. Recorded RGB/depth, camera
+intrinsics/transforms and labels can support a future trained model.
+
+V/data/flower_ground_truth_mesh.csv holds mesh-measured reference centres/
+normals for 32 blossoms across 16 plant models. It differs from the older
+approximate world annotations. The normal camera pipeline does not substitute
+these coordinates for detections. The viewer's ground-truth overlay and
+explicit truth-based planner tests are reference/test features.
+
+Single-view limitations remain: a flower seen from behind can receive a
+camera-facing normal with the wrong biological side. Gazebo depth ignores
+some texture transparency. White gripper/other surfaces can still cause
+false positives. No learned semantic model currently resolves these cases.
+
+
+4. BASE LOCOMOTION AND LOCALIZATION
+------------------------------------
+4.1 Differential drive
+
+TIAGo uses the PMB2 differential-drive base with left and right wheel joints.
+Installed public-simulation controller defaults are:
+  wheel radius r       0.0985 m
+  wheel separation b   0.4044 m
+  geometry multipliers 1.0
+
+For wheel angular velocities omega_L and omega_R:
+  v = r*(omega_R+omega_L)/2
+  omega = r*(omega_R-omega_L)/b
+  x_dot = v*cos(theta), y_dot = v*sin(theta), theta_dot = omega.
+Inverse command kinematics:
+  omega_R = (v + b*omega/2)/r
+  omega_L = (v - b*omega/2)/r.
+
+This is a nonholonomic base: there is no independently commanded lateral
+translation. Gazebo's wheel/ground dynamics can produce slip, so integrated
+wheel odometry is not treated as exact world position.
+
+Viewer arrows generate +/-0.08 m/s translation or +/-0.30 rad/s rotation.
+vr_state_bridge publishes geometry_msgs/Twist on /key_vel; twist_mux sends
+the chosen velocity to /mobile_base_controller/cmd_vel_unstamped, and
+diff_drive_controller converts it to wheel commands. The installed mux's
+keyboard input has 0.5 s timeout and priority 90. The base controller has
+a 0.25 s command timeout, 50 Hz publish rate and its own acceleration limits.
+The viewer/bridge limits are lower than the base's physical configured max.
+
+No Nav2 navigation, route planner, SLAM or inter-plant autonomous driving
+is enabled in the greenhouse launch (navigation=False). In Assisted and
+Autonomous, the integrated viewer does not drive the base. Robot location
+must be made suitable in Manual before starting an arm task.
+
+4.2 Simulator localization
+
+The default vision launch enables gazebo_localization. A localizer prefers
+the stamped /ground_truth_odom stream for TIAGo and falls back to Gazebo's
+/get_entity_state service. It validates frame names and source timestamps.
+A stalled service request is retried and expired responses are discarded.
+
+Given simultaneous world/base truth and odom/base TF:
+  T(odom <- gazebo_world)
+      = T(odom <- base_footprint)
+        * inverse(T(gazebo_world <- base_footprint)).
+The correction is broadcast as odom -> gazebo_world, preserving the existing
+TF tree and the original measurement timestamp. It lets image-time camera
+transforms and targets remain tied to the simulator world despite wheel slip.
+This is simulator ground-truth localization, not a real-robot estimator.
+
+With gazebo_localization=false the configured target_frame defaults to world
+and follows the existing odometry arrangement; driving can introduce drift.
+The normal integrated setup uses gazebo_world consistently for vision,
+locked targets, collision-scene registration and preview.
+
+4.3 Environment collision representation
+
+Bed geometry is registered into MoveIt's planning scene using localization.
+Boxes have 0.001 m conservative padding per face. Previously acknowledged
+geometry can be reused only when a fresh correction moves every box corner
+by at most 0.0005 m; changed geometry still needs acknowledgement. Failed
+updates invalidate the cache; the scene freshness bound remains 1 s.
+
+The strawberry plant model is visual-only, without complete leaf/petal/stalk
+collision geometry. MoveIt's robot/bed collision checks and depth obstruction
+ranking therefore do not imply complete contact protection for plant meshes.
+
+
+5. MANUAL ARM CONTROL AND COMMON COMMAND GATE
+----------------------------------------------
+Manual PC inputs specify linear/angular velocity in base_link. Translation
+uses I/K for X, J/L for Y, U/O for Z; Shift selects rotation about those axes.
+Default translation speed is 0.06 m/s; the slider spans 0.01–0.15 m/s.
+Angular speed varies with that slider between 0.05 and 0.60 rad/s.
+No global end-effector path is planned for these live Manual commands.
+
+Desktop packets use loopback UDP port 15044 with version, session and
+monotonic sequence validation. The bridge bounds vector magnitudes and
+expires input after 0.20 s, publishing commands at 20 Hz. Hand twists and
+clutch reach the common gate as /strawberry/hand_twist and
+/strawberry/hand_clutch.
+
+The gate admits the selected source only with fresh input, ready Servo,
+no pending mode and no owning trajectory. It clears old inputs on handover.
+Output goes to /strawberry/servo_twist or /strawberry/servo_joint_jog.
+MoveIt Servo generates /arm_controller/joint_trajectory.
+
+Important Servo defaults in S/config/ee_servo.yaml:
+  group / planning frame          arm / base_footprint
+  end-effector / command frame    arm_tool_link / base_link
+  publish period                  0.05 s
+  command timeout                 0.15 s
+  smoothing                       Butterworth filter plugin
+  joint limit margin              0.1 rad
+  singularity slow / hard stop    condition thresholds 17 / 30
+  collision check rate            10 Hz
+  self / scene proximity          0.03 / 0.05 m
+  output                          trajectory joint positions
+
+Manual motion retains these guards. The Assisted Touch X hemisphere
+is not applied to Manual tool commands.
+
+
+6. ASSISTED CONTROL: GEOMETRY, VELOCITY AND JOINT POSTURE
+--------------------------------------------------------
+6.1 Input and task-space control
+
+The Assisted controller runs at 20 Hz on a steady wall clock. Inputs name
+the exact locked target ID/observation token, tangent-plane cursor goal,
+axial advance, speed, alignment flag and optional workspace-shape flags. It checks
+mode, target, scene, transforms and input age before producing a command.
+The ordinary PC UI uses its original defaults. Production Touch X free control
+sets hemisphereConstraint=true and cylinderConstraint=false.
+
+Using geometry from section 2, cursor error is projected onto the tangent
+plane P = I - n*n^T. Its velocity controller is:
+  e = P*(cursor-p)
+  v_lateral = saturate(kp*e + ki*integral - kd*measured_lateral_velocity)
+  kp=4, ki=0, kd=0.1 by default.
+Integral support includes anti-windup, but integral gain is zero by default.
+
+Only further OUTWARD lateral demand is damped beyond line_tolerance:
+  gain_out = 1 / (1 + (max(0,rho-0.025)/0.010)^2).
+This is a soft resistance law by itself, not a hard wall.
+
+Axial approach has an independent near-plane slowdown. For nominal
+margin m=0.002 and resistance distance L=0.05 m:
+  t = clip((h-m)/L,0,1), gain_in = t^2*(3-2*t).
+Requested inward speed is limited by this gain, a smoothly blended 5 mm/s
+near-flower speed cap, remaining clearance and a stopping reserve:
+  reserve = inward_measured_speed*latency + speed_inward^2/(2*0.10).
+The denominator uses a conservative 0.10 m/s^2 deceleration assumption.
+The sampled-step/barrier limits reduce demand before the contact plane.
+Retreat is not suppressed by the inward slowdown law.
+
+Normal pointing uses the shortest orientation correction that sends tool
++X to -n, with angular velocity proportional to angle and capped at
+0.20 rad/s. It does not require a particular roll about that axis.
+The tip/wrist offset is compensated:
+  v_wrist = v_tip - omega cross (p_tip-p_wrist).
+This prevents alignment rotations from being interpreted as intended
+contact-tip translation.
+
+B toggles alignment for the PC source. Lateral centring, normal alignment
+and inward demand are independent; Z is not automatically gated on B or
+on a zero lateral error. Touch X instead waits for measured preparation
+before handing over, then continuously requests alignment.
+
+6.2 Flower hemisphere for Touch X (updated 2026-11-23)
+
+Let c be the locked flower centre, n its unit outward normal and D the
+measured blossom diameter carried from FlowerDetection into LockedFlower.
+The requested hemisphere diameter is 2*D, hence its radius R=D. For a tip p:
+  ||p-c|| <= R
+  dot(p-c,n) >= contact_margin.
+The nominal drawn hemisphere starts at the petal plane. The independent
+contact margin (normally 0.002 m) remains inside that volume.
+
+The size is frozen with the target, just like centre and normal. A missing,
+non-finite or out-of-range diameter cannot enable a hemisphere; no fixed
+40 mm fallback is substituted. The perception clearance cylinder remains
+unchanged and is separate from this robot workspace.
+
+The Touch X button enables the original collision-checked normal-posture
+connector and alignment, followed by a Cartesian approach along the frozen
+normal. It prefers a pre-entry marker at max(50 mm, R+10 mm), and includes
+the remaining 25 mm/s haptic entry time when checking the unchanged 180 s total
+motion budget before committing to a connector. The entry point is c+h*n, where:
+  R_control = R - min(0.0015, 0.06*R)
+  h = margin + 0.65*(R_control-margin).
+Measured containment and orientation are required before hapticPrepared and
+before stylus handover. Alignment alone outside the dome cannot release
+translation. Already-normal poses can skip the trajectory only when their
+actual tip is also inside the hemisphere. Existing trajectory ownership,
+retiming, joint reserves, contact barrier and cancellation remain active.
+
+The production adapter sends hemisphereConstraint=true and
+cylinderConstraint=false. The shared gateway preserves this flag; the ROS
+controller derives R from its own locked target, not from a client radius.
+Command projection uses the intersection of a ball and the flower-side
+half-space. Predicted Cartesian steps use the curved boundary and contact
+plane, then three nonlinear FK horizon samples verify each joint ray. A
+still-approved ray can only be shortened, not redirected without another
+collision approval. Ordinary PC mouse control retains its original defaults.
+
+Curved-wall sliding uses the instantaneous cross-section
+sqrt(R_control^2-h^2) at the measured tip height. Pressing beyond that side
+wall requests the existing guarded inward slide. Pull-back, wall release,
+normal loss and contact-margin completion retain their stopping behaviour.
+Clutch rebasing preserves an existing forward request on lateral release.
+There is no automatic physical-stylus return during free movement.
+
+Native feedback maps the ball and plane into device coordinates through the
+same inverse movement transform (currently gain 0.5, 2:1 device:robot). Penetration beyond the curved wall produces an inward
+3-D radial spring/damper force; the former cylindrical wall is disabled.
+The hemisphere force cap follows the SDK continuous rating up to 1.75 N, including contact/collision/slide terms.
+Saved-position centring retains its 0.8 N cap. Wall stiffness is 1200 N/m,
+outward damping 2.0 N*s/m, and the guard shell is up to 2 mm in device space.
+The 100 ms force cutoff and independent 300 ms activation heartbeat remain.
+
+A cyan translucent dome and wire grid are part of the shared PC scene, so
+the Quest sees the same constraint without changing its streaming/head code.
+Motion state publishes the preview for a valid locked Assisted target before
+activation or measured entry. Visible and entered are separate. Fresh haptic
+state can provide the same region; absent device permission falls back to the
+simulation preview. A different target or mode hides the old region. The
+visual radius is nominal R, not R_control.
+
+6.3 Continuous joint posture and roll freedom
+
+For normal-preserving control the controller uses a five-dimensional task:
+three contact-tip translation rates and two pointing-axis rates. Let a be
+the current tool axis, B a two-row basis perpendicular to a, J the wrist
+Jacobian and r the wrist-to-tip offset in the same frame:
+  J_tip = J_linear - skew(r)*J_angular
+  J_task = [ J_tip ; B*J_angular ]
+  task = [ desired_tip_velocity ; B*desired_omega ].
+
+For seven joints this normally leaves a two-dimensional null space. SVD
+provides a task inverse and null-space basis N, giving:
+  q_dot = task_scale * J_task_pseudoinverse * task + N*z.
+Posture costs favour joint clearance, usable task conditioning and motion
+directions relevant to the flower. A bounded polytope/linear-program search
+maximizes feasible task scale and selects null-space motion; it is not a
+neural policy. Null-space motion cannot intentionally change the primary
+translation/pointing task. Roll freedom is an internal planning resource.
+
+Defaults include a 0.15 s prediction horizon, maximum 0.35 rad/s joint rate
+(also bounded by 30% of each URDF velocity), acceleration limiting and
+explicit five-dimensional singularity scaling at condition 17–30.
+Predicted FK at three horizon samples checks position, pointing, hemisphere
+and flower plane. Large nonlinear error reduces the step.
+
+Each proposed short joint path must pass /check_state_validity. Approved
+rays expire quickly and require matching target, gesture and measured
+joint context. New directions need new approval; an existing approved ray
+can only be shortened using current limits. The resulting JointJog still
+passes through the common gate/Servo collision and joint guards. A stale
+approval produces zero movement while a new one is checked.
+
+
+7. TOUCH X AUTOMATIC PREPARATION AND HANDOVER
+---------------------------------------------
+This optional path addresses initial postures where local B alignment or
+straight positioning would run into a joint limit. It extends the production
+flower_motion_controller; it does not replace ordinary Manual/Autonomous
+behaviour with a temporary test controller.
+
+7.1 Activation and proposal search
+
+A primary stylus button edge toggles activation. The adapter sends
+/strawberry/haptic_prepare_request with an opaque 16-byte session ID,
+target ID, locked observation token and the actual Assisted contact margin.
+It refreshes the request while active. Lost/disabled/revoked sessions cannot
+be restarted by delayed old packets.
+
+If measured tip radius <= 0.005 m and normal error <= 0.04 rad, a new
+activation can enter directly without a redundant global plan. This also
+requires fresh joint feedback inside Assisted bounds, fresh mode, idle arm
+ownership and ready Servo; alignment alone is insufficient.
+
+Otherwise, preparation starts with the current tip projected onto the locked
+normal as the requested marker. A bounded numerical search proposes normal
+postures on that same axis. Alternatives include the configured 0.15 m
+stand-off, farther alternatives and 0.125/0.10/0.075 m points, with a minimum
+of max(0.05,contact_margin+0.03) m and maximum 0.35 m. Duplicates are removed.
+The flower centre/normal remain frozen throughout; only stand-off changes.
+
+flower_preparation.py uses SciPy bounded least_squares with analytic
+Jacobians and residual:
+  [10*(FK_tip(q)-marker), tool_axis(q)-inward_normal].
+It preserves pointing-axis roll freedom. Seeds include actual joints,
+previous candidates, joint midpoints and deterministic random samples.
+The numerical bounds reserve a further 0.02 rad inside the Assisted model.
+At most three distinct endpoints per distance are retained, ordered by
+stand-off preference, joint travel/clearance and task conditioning.
+
+The default total numerical search budget is 20 wall seconds. Search runs
+in a separately spawned process with one worker, not in a ROS callback
+thread. Heavy numerical dependencies preload before motion is accepted.
+A shared monotonic cancellation generation stops old searches; an old job
+cannot become valid when a newer activation begins. The helper only proposes
+numbers; it cannot publish robot commands or approve collisions.
+
+7.2 Candidate validation and connector
+
+For every candidate, the production controller:
+1. Checks the proposed endpoint against the current MoveIt collision scene.
+2. Preflights the COMPLETE future normal approach to c+contact_margin*n
+   with /compute_cartesian_path, from the proposed normal posture.
+   Collision avoidance is enabled; fraction must be >= 0.999, success code
+   must be valid, and all checked states must satisfy joint/plane limits.
+3. Plans a connector from actual joints to the known joint solution using
+   /plan_kinematic_path through the OMPL pipeline (the installed runs select
+   RRTConnect). Goal joint tolerances are 0.0002 rad;
+   defaults are two planning attempts and 3 s planning allowance.
+4. Verifies all seven joint endpoints/path bounds and the contact-tip path,
+   then retimes using actual FK and the existing speed/time envelope.
+   Final handover endpoints need another 0.015 rad reserve inside the
+   Assisted bounds. A route that cannot fit the unchanged total 180 s
+   motion watchdog is rejected before execution.
+
+A rejected candidate allows another posture/stand-off to be tried. Known
+joint goals avoid fragile sampling of a very small Cartesian goal sphere.
+The global connector may rotate while repositioning and does not need to
+follow the final constrained normal approach before it has acquired that axis.
+It must remain collision-checked and respect the flower-side plane guard.
+
+7.3 Execution and measured handover
+
+The controller obtains exclusive arm ownership, pauses Servo, executes
+the approved connector and performs the existing alignment/arrival checks.
+Handover requires measured marker error <= 0.008 m and normal error <=
+0.06 rad, terminal trajectory ownership and confirmed Servo resume.
+The adapter rebases stylus-to-tip mapping at the measured handover pose.
+
+After normal alignment, hemisphere preparation approaches a measured point
+inside the dome. In normal hardware operation,
+the operator then commands further inward movement with the stylus. The
+preflight to the contact margin validates future reachability; automatic
+execution stops inside the hemisphere and does not continue to contact.
+Forces stay disabled during robot positioning, alignment and entry.
+After that trajectory, the saved-position handover below centres the device
+before free tool control. Toggle-off, target/mode change or failure cancels
+the exact session. Failure asks for a fresh physical activation; no automatic
+restart of a previously cancelled preparation is allowed.
+
+If no normal posture/approach is verified within the bounded search, the
+controller reports that the base needs repositioning. The correct outcome
+for an infeasible target is a stop, not relaxed limits or a moved target.
+
+
+8. AUTONOMOUS END-EFFECTOR PATH PLANNING
+-----------------------------------------
+Selecting Autonomous changes the source mode; Start autonomous approach
+calls /strawberry/enable_flower_control with true. Stop calls it with false,
+which disables the automatic source and selects Manual in the gate.
+
+Ordinary Autonomous retains this staged policy:
+1. Lock the selected reliable flower centre and outward normal.
+2. Position the FRONT contact tip at s=c+0.15*n, initially preserving the
+   wrist orientation.
+3. Rotate the tool normal to the flower while keeping the contact tip at
+   the stand-off, compensating the wrist/tip offset.
+4. Approach the frozen centre along -n at fixed aligned orientation.
+5. Require measured contact-tip distance <= 0.003 m for reached status.
+
+Each stage first requests a complete collision-checked Cartesian path.
+Partial paths are rejected (required fraction >= 0.999). Positioning can
+fall back to an OMPL connector with pose/orientation constraints; the
+installed runs select RRTConnect.
+Alignment can consider alternative roll choices about the SAME normal.
+The special spawned adaptive-IK preparation in section 7 is opt-in for
+Touch X; selecting ordinary Autonomous does not automatically use it.
+
+Normal stage defaults:
+  Positioning/alignment tip speed ceiling   0.030 m/s
+  Final approach tip speed ceiling         0.005 m/s
+  Angular retiming ceiling                 0.20 rad/s
+  Cartesian max step                       0.003 m; approach 0.0015 m
+  Revolute/prismatic jump thresholds       0.30 rad / 0.010 m
+  Motion and stage timeouts                180 s each, wall time
+
+MoveIt's joint velocity/acceleration profile starts with 10% scaling.
+The controller independently samples FK at the actual contact reference,
+composes the finger-front offset and rescales timing with margin to bound
+tip/angular speeds while preserving smooth timing. Cartesian planning
+success alone is not accepted as a contact-tip speed certificate.
+
+Ownership uses the same acknowledgement, Servo pause/resume and exact
+ExecuteTrajectory UUID mechanism as haptic preparation. Fresh transforms,
+scene acknowledgement and service/action results are required. During a
+trajectory the base context must remain stable (about 0.01 m translation
+and 0.02 rad rotation tolerance). Expired data, selection cancellation,
+planning failure, action failure or watchdog expiry aborts the operation.
+
+Autonomous's target-centre completion tolerance and Assisted's 2 mm signed
+flower-plane guard describe different policies. Neither measures flower
+contact pressure or triggers a validated pollination action.
+
+
+9. TOUCH X MAPPING AND PHYSICAL FORCE RENDERING
+-----------------------------------------------
+9.1 Device/robot mapping
+
+The Windows TouchXAssisted executable reads position, velocity, transform,
+buttons and SDK calibration. The primary button is bit 0 of the SDK button
+mask. It toggles an activation latch on press edges; release preserves an
+active latch. A fault cancels the latch and requires release then a fresh
+press. The second button and stylus rotation do not command additional tool
+degrees of freedom in the current Assisted adapter.
+
+Native device samples are sent approximately every 10 ms over authenticated
+local TCP (default WSL bridge port 15120). The WSL adapter runs at 50 Hz,
+while the common desktop gateway/Assisted controller operates at 20 Hz.
+The force loop runs in the manufacturer's local asynchronous HDAPI servo
+callback, independently of network/ROS update rates. The application does
+not claim a measured fixed 1 kHz rate.
+
+The production adapter loads I/haptic/handover-position.json. After robot
+normal alignment, it holds robot input disabled and sends an explicit
+centering_target_m in device coordinates. The native local spring/damper
+force is k*(saved_position-device_position)-b*device_velocity, retaining
+k=100 N/m, b=0.7 N*s/m, the 0.8 N magnitude cap, slew limit and 100 ms
+force lease. Flower-wall feedback is used after this centring stage.
+
+Once FixedHandover.complete is true, device displacement does not reset it.
+There is no automatic return during free movement. Only a new handover after
+deactivation/fault resets centering. This retains the original quick-stroke
+and wall-slide behaviour; the physical automatic-return trial was removed
+after operator feedback on 18 November.
+
+
+Arrival requires <=3 mm error and <=0.01 m/s speed continuously for 0.3 s;
+60 s without arrival cancels handover. Toggle-off/fault resets arrival.
+The saved point is fixed across activations; it does not follow the initial
+stylus position. At measured arrival, the adapter rebases at the actual
+settled sample and measured robot tip, avoiding a tool jump. Isolated test
+adapters without a configured saved point preserve their original workflow.
+
+At completed free-control handover, store device anchor x0, measured tip p0 and
+orthonormal robot-camera basis A_camera=[image_right,image_up,camera_back].
+The exact tiago_visuals.json camera mount and measured URDF head-chain
+kinematics produce these axes in the fixed world. The basis is captured
+per activation; subsequent camera motion needs another activation to rebase.
+Positions are converted mm -> m:
+  A = A_camera * diag(axis_signs), production axis_signs=(1,1,1).
+  p_goal = p0 + scale*A*(x_device-x0), production default scale=0.5.
+Physical calibration measured SDK +X for right, +Y for up and -Z for forward.
+Isolated held strokes establish this unreflected basis; the measurements
+are recorded in logs/touchx-physical-directions-20261125.json.
+The captured corrected A is shared by position, feed-forward and inverse
+force geometry; changing signs never changes the physical hemisphere.
+Thus 10 mm of device travel requests 5 mm of robot travel. Geometry maps
+back through the inverse scale: a 40 mm robot hemisphere radius is 80 mm in
+device space (77 mm after the control reserve), and the 2 mm robot contact
+margin maps to 4 mm. The saved physical handover position and robot
+joint/collision constraints are unchanged. Standalone test adapters
+retain their explicitly chosen scale.
+Depth uses the same operator-corrected basis. Flower-normal advance is
+computed by projecting the 3-D
+goal error onto n; camera XYZ does not change tool-normal orientation.
+The adapter converts axial position error into bounded advance demand,
+projects the 3-D goal into the reserved hemisphere and continuously
+requests the existing normal-alignment controller. The production haptic
+requested speed ceiling is 3.0 m/s in simulation time; ordinary PC Assisted input
+retains its 0.06 m/s ceiling. A goal more than 0.25 m away invalidates the mapping
+rather than allowing a large discontinuous demand.
+
+During free haptic motion, measured SDK velocity uses the same captured
+camera basis and gain. A rolling 0.8-second clock estimate converts wall-time
+stylus velocity to simulation-time velocity, followed by a 25 ms filter and
+the 3.0 m/s vector cap. Paused time yields zero feed-forward; activation,
+preparation, centring and faults reset the filter. The gateway and controller
+both validate the optional feedForwardVelocity vector and accept it only for
+hemisphere input. The controller combines it with absolute-position error
+correction and damping on velocity error, preserving a stopped hand's goal.
+Guarded wall sliding uses the existing advance controller instead.
+Slide cancellation projects device motion onto the flower normal expressed
+in the corrected device basis, rather than assuming raw SDK Z is retreat.
+
+The normal approach still applies the smooth inward slowdown, blended near-
+flower cap and measured-speed stopping reserve. Cartesian projection and
+the nonlinear FK, joint and collision checks still bound every output.
+Collision-approved joint rays may only be shortened between approvals;
+changing velocity samples does not bypass a fresh directional approval.
+Consequently 2:1 describes requested device-to-robot displacement within the workspace, and
+the actual robot speed can be lower where these guards or physics bind.
+
+RobotView uses the same head_2_link mount, forward and up vectors as the
+shared PC/Quest renderer. It reads existing robot-description/joint-state
+subscriptions and adds no second TF stream. Live validation compares the
+computed axes with actual camera TF; missing geometry or stale head joints
+blocks activation. Once engaged, the existing clutch holds the camera basis.
+
+9.2 Virtual fixtures and feedback law
+
+The adapter reads the actual Assisted parameters and maps the locked
+flower centre, normal, measured proxy tip and movement boundaries back
+into device metres. It verifies that its recently sent input was actually
+accepted by the shared source gateway before permitting feedback.
+
+The local force law is a unilateral spring/damper virtual fixture:
+  hemisphere wall k = 1200 N/m, b = 2.0 N*s/m
+  centring/proxy k  = 100 N/m, b = 0.7 N*s/m
+  ||F||       <= min(SDK continuous rating, 1.75 N) for the hemisphere; centring remains <= 0.8 N.
+
+For the hemisphere wall, in device metres let
+  guard = min(0.002, 0.05*R_device_control)
+  delta = max(0, ||p-c||-(R_device_control-guard)).
+This early resistance shell
+generates inward radial force, with damping only on outward velocity:
+  F_radial = -(k*delta + b*max(0,v_radial_out))*radial_unit.
+Away from this shell the curved-wall force is zero. The older optional
+line-attraction term is disabled for the current post-preparation free
+control; no spring continually pulls an already prepared hand to the axis.
+
+Near the flower plane, the same smooth inward gain is used to resist
+inward demand relative to the measured robot proxy, with a spring penalty
+for attempted contact-margin penetration. Retreat is not opposed by that
+inward-only term. Collision/limit stop descriptors can resist demand the
+robot cannot realize. These forces are virtual geometry/proxy feedback,
+not a measured robot wrist/contact wrench.
+
+Force slew is limited to 0.002 N per native callback increment and SDK
+force ramping/safety checks remain enabled. Feedback descriptors expire
+after 100 ms. Invalid calibration, missing data, disabled mode, inactive
+toggle or failed readiness releases output. The SDK is owned by this one
+native process; Smart Setup/other readers must be closed during operation.
+
+Button activation uses a 300 ms feedback heartbeat in every stage, independent
+of the 100 ms physical-force cutoff. At 100-300 ms feedback age, force is zero
+but the button latch remains active. Fresh valid permission restarts force
+from zero through the existing slew limit and SDK ramping. Beyond 300 ms,
+activation cancels and requires release followed by a fresh physical press.
+The native controller rejects preparing+force-enabled descriptors and never
+enables output during preparation. A closed connection, invalid device data,
+explicit host-not-ready or calibration loss cancels immediately.
+This addresses native trips at 100.3 ms during preparation and 100.67 ms
+during free control in the 18 November restart tests. No physical force is
+permitted after 100 ms without a fresh descriptor. Robot freshness checks remain
+independent. Transport status records outgoing feedback gaps/queue ages;
+native_readiness_trip retains the exact cancellation mask and feedback age.
+Ready and Enabled are distinct permissions: Ready keeps valid operator
+activation, while Enabled grants physical force for the current descriptor.
+A fresh Ready=true/Enabled=false packet releases physical output during
+ordinary input/collision-approval pauses without clearing the toggle.
+Ready=false, calibration loss or an expired applicable lease still cancels
+activation and requires a fresh press. Thus a normal handover approval pause
+does not itself become a native activation fault.
+
+The hand can physically move past a compliant wall because force is capped.
+Robot command projection, predicted FK and Servo guards enforce the robot
+workspace independently of how far the operator pushes the stylus.
+
+To reduce host scheduling jitter without changing force/motion limits,
+the haptic launcher reserves two logical CPU threads on machines with at
+least six available CPUs. It restricts only its verified owned simulator
+process group/viewer and restores their recorded CPU masks on haptic stop.
+Thread/process start identities prevent restoring a reused PID. The native
+feedback receiver also runs at AboveNormal thread priority. Allocation and
+transport queue/gap measurements are recorded under I/logs/.
+
+
+10. QUEST 3 VIDEO AND ROBOT-HEAD CONTROL
+----------------------------------------
+10.1 Robot-eye video
+
+The video source is the running PC Unity scene and its robot-mounted camera
+pose, including the same flower/guidance state shown by the PC robot-eye
+view. It is not the raw Gazebo perception image. Independent stereo cameras
+use +/-0.032 m offsets, giving 64 mm separation, with 480x480 pixels per
+eye packed side-by-side as 960x480 JPEG frames. Desktop field of view is
+used once available. The Quest renders those images; scene geometry stays
+on the PC. The PC free inspection camera does not redirect the robot-eye
+capture.
+
+Default capture is 20 fps, JPEG quality 65. Optional local settings are read
+from ~/.config/cogrobo-quest3/video-settings.json; supported fps is clamped
+to 5–30 and quality to 40–85. Actual fps depends on rendering, encoding,
+USB and machine load; the defaults are not a guaranteed measured rate.
+
+PCStreamRenderer captures irrespective of robot control mode, grip state
+or head-control eligibility. It uses the complete existing PC scene instead
+of overwriting it with the head bridge's smaller pose snapshot. It can
+continue reporting stale robot data visibly rather than freezing silently
+because head commands are unavailable.
+
+The authenticated TLS bridge defaults to port 15110. USB uses adb reverse
+tcp:15110 to reach the local host service. TLS/token pairing is loaded from
+the local quest-connection.json and copied into the installed headset app's
+private files directory at managed startup. Do not publish those tokens.
+The current headset package is org.cogrobo.quest3roboteye.
+
+10.2 Headset pose commands actual robot joints
+
+The headset app supplies tracked yaw/pitch and right side grip hold state.
+The host policy requires confirmed Manual mode, fresh robot/mode/joint
+state, fresh video and recent tracked input. A release in a valid session
+must precede every enable, including after tracking loss/restart.
+
+At the start of a grip hold, store headset orientation H0 and measured
+robot head joints q0. With Unity angle conventions:
+  pan_target  = q0_pan  - (headset_yaw-headset_yaw0)
+  tilt_target = q0_tilt - (headset_pitch-headset_pitch0).
+The bounded target is sent as a head_controller trajectory, so Gazebo's
+actual head moves and the downstream robot camera follows it.
+
+The policy intersects conservative pan [-1.0,1.0] and tilt [-0.75,0.45]
+rad limits with current URDF hard bounds (0.03 rad inset) and soft limits.
+Joint speeds are bounded by min(2.8 rad/s,95% of URDF velocity). Trajectory
+duration follows actual joint distance/speed with a 0.04 s minimum.
+No base, torso or arm command is generated by headset translation/roll.
+
+Input must reference a recent host state sequence; input/state expiry
+dearms the policy. Assisted/Autonomous reject head movement but keep video
+streaming. Returning to Manual requires another release/hold gesture.
+
+
+11. TIMING, OWNERSHIP, CANCELLATION AND RESTART BEHAVIOUR
+---------------------------------------------------------
+There are two distinct time domains: Gazebo simulation time for measured
+poses/images and monotonic wall time for connection leases/watchdogs.
+Pausing or slowing physics does not silently refresh a stale measurement.
+
+Representative defaults/checks:
+  VR state stream                      20 Hz, loopback UDP 15045
+  Desktop command/gate/Assisted cycle   20 Hz
+  Touch X adapter                      50 Hz
+  Touch X native sample transport       ~100 Hz
+  Servo incoming command timeout       0.15 s
+  Desktop input expiry                 0.20 s
+  Haptic device input/force lease       0.10 s
+  Haptic preparation heartbeat          0.30 s
+  Motion ownership heartbeat           0.60 s
+  Mode heartbeat                       0.50 s
+  Robot TF freshness                   -0.10 .. +0.50 s age in sim time
+  Collision scene freshness            1.00 s
+  Quest input/referenced state age      0.25 s
+  Quest video freshness for head gate   0.75 s
+
+These are different checks at different layers; none should be inferred
+from a single LIVE label. The readiness/age tests remain active during
+planning, which is why numerical IK was isolated into a spawned process.
+
+For planned trajectories the arm owner publishes session and exact goal
+UUID, the command gate clears live input and acknowledges that identity,
+and Servo is paused before execution. A stale ownership heartbeat cancels
+the specific known goal and keeps manual input locked until terminal
+ownership is explicitly reported. It does not indiscriminately cancel
+unrelated ROS actions. Measured completion and Servo resume precede handover.
+
+The haptic controller revokes cancelled/expired preparation session IDs,
+including disable-before-enable cases. Late input cannot reactivate a
+revoked session. New activations use new sessions. Search cancellation
+generations similarly prevent delayed old numerical results from execution.
+
+Launcher semantics:
+  simulation-control.py start
+    Reuse an existing world; open/reuse the PC viewer.
+  simulation-control.py stop
+    Close the managed viewer/backend and their owned process group.
+  simulation-control.py start --reopen-viewer
+    Recreate only the viewer; preserve backend physics.
+  quest-control.py start
+    Require the paired USB headset; stop old Quest/simulation session;
+    start a fresh simulation/capture bridge; configure adb reverse;
+    start the app and wait for fresh stream/input health.
+  quest-control.py stop
+    Close Quest app/USB stream plus PC simulation/viewer, even if Quest
+    has disconnected. It does not close the separate Touch X controller.
+  haptic-control.py start / stop
+    Add/remove the native device process and adapter, preserving the
+    already-running simulation and Quest viewer.
+
+Use the managed launchers rather than running duplicate bridges or SDK
+readers. To shut down a combined session completely, stop Touch X first,
+then the Quest/simulation session. For combined startup, Quest precedes
+Touch X because Quest Start resets the world while Touch X Start reuses it.
+
+
+12. VERIFICATION EVIDENCE AND MODEL LIMITATIONS
+------------------------------------------------
+Recorded software validation on 17 November 2026:
+  9 successful Assisted activations.
+  3 distinct live-detected physical world blossoms, at different plants.
+  4 fresh-start scenarios, including return to the default scene.
+  Planning/execution cancellation and delayed-session replay checks passed.
+  Actual adapter + software Touch X toggle/translation exercised.
+  275 regression tests passed; 14 opt-in tests skipped.
+  11 protected integration files checked, none changed in that planner update.
+
+Measured final hold: 110 samples in Assisted with commands released, fresh
+Servo, no orphan numerical workers, axial clearance about 2.162 mm and
+radial error about 0.313 mm. Across the measured approach checks, minimum
+clearance was about 2.157 mm and maximum radial error about 1.175 mm.
+These are observed runs, not universal guarantees or statistical reliability
+estimates. The physical Touch X SDK was not opened and force feel was not
+retested during that software validation. Quest hardware validation was
+not part of that report.
+
+Evidence:
+  I/logs/assisted-planning-reliability-20261117.json
+  I/logs/assisted-reliability-final-matrix.json
+  I/logs/assisted-reliability-final-health.json
+  I/logs/assisted-reliability-regressions-final.log
+  I/logs/touchx-cylinder-validation.json
+
+Important boundaries of the implementation:
+  - Reach depends on base pose, fixed torso context, arm posture, flower
+    normal and available collision-free space. Some blossoms are infeasible.
+  - Adaptive stand-off search is bounded; it cannot promise a solution for
+    every goal or enumerate every possible arm posture.
+  - The camera detector uses colour/depth heuristics, with no supplied
+    current accuracy/recall benchmark establishing general robustness.
+  - Ground-truth localization is specific to simulation. Reference target
+    annotations/overlays are distinct from runtime camera measurements.
+  - Plant meshes do not implement realistic flower contact/deformation.
+    Geometric near-contact, virtual fixtures and successful pollination
+    are separate concepts; no pollination-success sensor/model is present.
+  - Force cap and local command checks do not make a physically rigid
+    haptic wall or guarantee perfect tracking in arbitrary real hardware.
+  - Autonomous is an arm sequence, without autonomous base navigation.
+
+
+13. SOURCE/CONFIGURATION INDEX AND INSPECTION COMMANDS
+--------------------------------------------------------
+Launch, robot and scene:
+  S/launch/strawberry_tiago.launch.py       Main composition, home/default pose.
+  S/launch/tiago_gazebo_near_flower.launch.py  TIAGo spawning.
+  S/scripts/home_greenhouse.py             Actual startup joints and checks.
+  S/scripts/register_beds.py               Localized acknowledged obstacles.
+  S/worlds/strawberry_greenhouse.world     Greenhouse layout.
+  S/models/textured_strawberry_trial/model.sdf  Visual plant model.
+  W/vr_preview/robot_description.urdf      Exported robot geometry/limits.
+
+Perception:
+  V/config/flower_vision.yaml              Detector, pose, tracker, selector.
+  V/launch/flower_vision.launch.py         Active defaults/frame overrides.
+  V/strawberry_flower_vision/detection.py   Colour/depth and optional YOLO.
+  V/strawberry_flower_vision/pipeline.py    Combined candidate checks.
+  V/strawberry_flower_vision/pose.py        Plane/centre/normal/clearance.
+  V/strawberry_flower_vision/geometry.py    Projection and plane fitting.
+  V/strawberry_flower_vision/tracking.py    IDs, association, smoothing.
+  V/strawberry_flower_vision/selection.py   Suitability equations.
+  V/strawberry_flower_vision/nodes/flower_perception_node.py
+  V/strawberry_flower_vision/nodes/target_selector_node.py
+  V/strawberry_flower_vision/nodes/gazebo_localizer_node.py
+  W/src/strawberry_vision_msgs/msg/FlowerDetection.msg
+  V/data/flower_ground_truth_mesh.csv      Measured evaluation reference.
+  V/strawberry_flower_vision/tools/train_yolo.py  Optional model training.
+
+Motion:
+  S/config/ee_servo.yaml                   Shared Servo settings.
+  S/scripts/ee_command_gate.py             Source/mode/trajectory ownership.
+  S/scripts/flower_motion_controller.py    Lock, stages, MoveIt, execution.
+  S/scripts/flower_preparation.py          Isolated bounded normal IK.
+  S/scripts/flower_assisted_controller.py  Live Assisted controller.
+  S/scripts/flower_assistance.py           PID and axial/lateral/hemisphere math.
+  S/scripts/flower_posture.py              URDF kinematics and bounds.
+  S/scripts/flower_redundancy.py           Five-dimensional task/null space.
+  S/scripts/flower_motion.py, flower_geometry.py, assisted_protocol.py
+
+Viewer and Quest:
+  S/scripts/vr_state_bridge.py             ROS/Unity state and command bridge.
+  U/RobotDesktopControl.cs                 Mode/buttons/key bindings.
+  U/GreenhousePreview.cs                   Scene, targets, guide colours.
+  U/DesktopPreviewCamera.cs                Free/robot-eye camera controls.
+  U/PCStreamRenderer.cs                    Shared-scene stereo capture.
+  I/host/quest_bridge.py                   Authenticated stream/head bridge.
+  I/host/head_policy.py                    Relative pan/tilt policy.
+  I/QuestClient/Assets/Streaming/           Headset stream/tracking client.
+  I/quest-control.py, quest-session.py      Managed Quest session.
+  I/simulation-control.py                  Managed backend/viewer lifecycle.
+
+Touch X:
+  I/haptic/TouchXAssisted.cs                Native SDK, toggle and force loop.
+  I/haptic/bridge.py                       ROS readiness and preparation.
+  I/haptic/policy.py                       Clutch mapping and hemisphere goals.
+  I/haptic/handover.py                     Saved-point arrival/settling gate.
+  I/haptic/workspace.py                    Shared hemisphere geometry.
+  S/scripts/flower_workspace.py           Installed copy used by ROS.
+  I/haptic/wall_slide.py                   Curved-wall approach assistance.
+  I/haptic/handover-position.json          User-selected physical device point.
+  I/haptic/cpu_budget.py                   Reversible control CPU allocation.
+  I/haptic/Windows-Session.ps1              Windows process ownership.
+  I/haptic-control.py                      Start/stop wrapper.
+  I/HAPTIC-ASSISTED.txt                     Integration/change notes.
+  I/haptic/planner-reliability.patch        Latest incremental upstream patch;
+                                          not a complete installation bundle.
+
+Installed base configuration:
+  /opt/ros/humble/share/pmb2_controller_configuration/config/
+    mobile_base_controller_public_sim.yaml
+  /opt/ros/humble/share/tiago_bringup/config/twist_mux/twist_mux_topics.yaml
+  /opt/ros/humble/share/tiago_bringup/launch/twist_mux.launch.py
+
+Read-only inspection from a WSL terminal, after ROS environment setup:
+  source /opt/ros/humble/setup.bash
+  source /home/nurchools/cogrobo_proj/strawberry_sim_ws/install/setup.bash
+  ros2 node list
+  ros2 topic echo /strawberry/control_mode --once
+  ros2 topic echo /strawberry/flower_motion_state --once
+  ros2 topic echo /strawberry/assisted_state --once
+  ros2 topic echo /strawberry/servo_ready --once
+  ros2 param get /flower_vision detector
+  ros2 param get /flower_vision target_frame
+  ros2 param get /strawberry_flower_assisted_controller line_tolerance
+  ros2 param get /mobile_base_controller wheel_radius
+
+Use ros2 node list to confirm exact node names if another launch renamed
+them. The lifecycle wrapper itself does not require manual ROS sourcing:
+  python3 /home/nurchools/cogrobo_quest3/simulation-control.py status
+
+Maintenance tests that REQUIRE explicit intent to move/reset the simulator:
+  I/tests/check_assisted_planning_repetition.py
+  I/tests/check_haptic_preparation_end_to_end.py
+  I/tests/recheck_assisted_planning_matrix.py
+Their --run/--approach options can move the arm or restart/reposition the
+world. Close the normal Touch X adapter before software-device tests.
+--vision-name tests use actual detections; --truth-name is an explicitly
+labelled simulator-truth planner test and is not a perception validation.
+I/tests/check_assisted_final_health.py is a read-only stationary health check.
+
+When changing this system, check the relevant source/ROS parameters rather
+than assuming every default above is universal. Keep the perception
+clearance cylinder, Assisted motion hemisphere, physical force wall and
+Autonomous endpoint tolerance distinct in future documentation and tests.
+
+2026-11-25 CURRENT HAPTIC PROFILE
+Hemisphere preview is constructed for every valid locked target in Assisted,
+independent of SDK availability, activation or successful entry. The entered
+flag is separate from visible; existing measured-entry force/Servo gates
+remain unchanged. A fresh absent haptic workspace falls back to this PC
+preview. The shared renderer includes it in Quest video automatically.
+
+Gain=0.5, Cartesian ceiling=0.30 m/s, haptic position correction gain=2x.
+The bounded haptic near-flower cap is 10 mm/s with the same stopping reserve
+and sampled contact barrier. Only hemisphere input receives doubled joint
+velocity scaling (0.6 of URDF, max 0.70 rad/s); the atomic joint validator
+uses an explicit hemisphere flag and 0.8 rad/s ceiling. Ordinary inputs keep
+their 0.4 rad/s validator and original 0.35 rad/s/0.3 URDF posture settings.
+Hard joint limits, collision approval and nonlinear FK guards remain active.
+
+Wall force uses k=1200 N/m, b=2.0 N*s/m and a min(2 mm, 0.05*R_device)
+guard shell. The native total cap is 1.5 N; centring/legacy fixture cap is
+0.8 N. Hemisphere force slew is limited to 40 N/s using measured servo time,
+consistent across 1-4 kHz. Centring retains 0.002 N/tick and its 0.8 N cap. Both use the unchanged 100 ms force cutoff and SDK ramping.
+This finite-force fixture is not a mechanical lock. Its 1.5 N ceiling is
+below the published Touch X continuous rating (>1.75 N):
+https://www.3dsystems.com/haptics-devices/touch-x?smtNoRedir=1
+
+Haptic preparation retiming multiplies the configured positioning and
+final-approach speeds by 5 only for active hemisphere preparation. Defaults
+become 0.15 and 0.025 m/s respectively. Remaining-entry time estimates use
+the same factor so the unchanged 180-second motion budget stays meaningful.
+The trajectory's existing joint timing and collision checks still apply.
+Native AdvanceInto uses elapsed servo time for the 40 N/s wall slew and
+clamps every output to the appropriate 1.5 N wall or 0.8 N centring cap.
+The TCP receiver validates the complete force-vector magnitude against
+1.5 N, matching the native output instead of rejecting components above 1 N.
+
+CURRENT TENFOLD / MAXIMUM CONTINUOUS PROFILE (2026-11-25)
+Production distance gain remains 0.5. The free Cartesian request ceiling
+is 3.0 m/s, requested position response scale 20, and pointing-rate request
+ceiling 2 rad/s. For large response requests, the applied P correction is
+capped to 75% of the remaining sampled position error per update. Original
+barrier/stopping-reserve and FK/collision approval checks remain active.
+Haptic posture uses up to each joint's URDF velocity (maximum 2.35 rad/s);
+ordinary controllers retain their original soft rates.
+
+Automatic hemisphere preparation multiplies the original Cartesian speeds
+by 50 (10x the preceding factor-5 profile): default requested 1.5 m/s for
+positioning and 0.25 m/s for final approach. All four haptic planning paths
+use URDF velocity/acceleration scaling 1.0. Other paths retain scaling 0.1.
+The URDF is unchanged; retiming cannot accelerate past the planned joint
+trajectory. Realized motion may be slower due to the retained constraints.
+
+Native initialization queries HD_NOMINAL_MAX_CONTINUOUS_FORCE (0x2604),
+clamps force to min(reported rating, 1.75 N), and uses a conservative 0.8 N
+fallback on invalid capability data. The connected SDK reported 1.75 N
+continuous and 7.900000095 N peak with output disabled. The steady wall
+uses the continuous value; no peak-force profile is installed. Centring
+remains at min(0.8 N, active cap). Wall rate is 50 N/s using servo elapsed
+time; stiffness/damping remain 1200 N/m and 2.0 N*s/m. TCP validation
+accepts bounded 1.75 N telemetry and still rejects excessive vector norm.
+SDK reference: https://s3.amazonaws.com/dl.3dsystems.com/binaries/support/downloads/KB%20Files/Open%20Haptics/OpenHaptics_RefGuide.pdf
+
+Automatic haptic trajectory retiming explicitly uses 2.0 rad/s for tool
+rotation (ordinary paths keep 0.2 rad/s). This removes the old angular
+bottleneck that could slow an entire positioning path despite higher linear
+speed requests. The same-path regression demonstrates tenfold timing
+improvement for a rotation-limited trajectory; original planned joint
+timing remains the lower bound.
+ASSISTED POSITION PLOTS — 25 NOVEMBER 2026
+-----------------------------------------
+simulation-control.py manages telemetry/assisted_positions.py as a separate,
+read-only process. This also covers simulation startup through the Quest and
+Touch X launchers. The monitor subscribes to /strawberry/control_mode,
+/strawberry/flower_motion_state and /strawberry/touchx_status; it publishes no
+robot or haptic commands.
+
+The measured flower_contact_tip position is tipPosition in gazebo_world.
+The time coordinate is poseStamp minus the first valid poseStamp in each run,
+so pausing/slowing simulation does not distort the time axis. Stale/nonfinite
+poses, repeated timestamps and packets without a recent Assisted confirmation
+are excluded. With Touch X present, its native latched engaged flag starts and
+stops recordings. Button release and transient active=false during planning or
+input-gate waits do not end a run. Deactivation freezes the graph and exports
+CSV/PNG/JSON immediately; the next activation starts a new file at time zero.
+Stale haptic status stops recording rather than extrapolating an old toggle.
+PC-only input retains recording on Assisted entry, with a 0.5-second discovery
+window to detect an existing Touch X adapter before opening an idle recording.
+A controller-session change or simulator clock reset also starts a new run.
+Files are saved in recordings/assisted-positions.
+CSV columns: time_s, sim_time_s, x_m, y_m, z_m, target_id, phase, control_phase.
+
+guidance_phase=free is classified as haptic control (orange background).
+Controller execution phases positioning/aligning/approaching are automatic
+(blue); planning/interlocks and stylus centring are waiting (grey). PC-only
+Assisted input remains separate. The JSON phase_segments list stores
+start_s/end_s for each category; axvspan paints identical intervals across
+all three graphs.
+
+After execution has been observed in the current run, the first prepared,
+reached or hapticPrepared=true pose marks successful automatic completion.
+automatic_start_s and automatic_end_s remain exported in JSON as timing data.
+Abort/deactivation and already-normal activations do not invent a completion
+event. Planning time uses the same simulation-time axis as measured positions.
+
+The dashed plot references are HORIZONTAL target positions. workspace.entry
+provides the commanded hemisphere entry XYZ, in gazebo_world; the non-hemisphere
+fallback is target.standoff. The flower centre and measured completion pose do
+not substitute for a missing target. Invalid/nonfinite or mismatched target IDs
+are rejected. automatic_target_m and automatic_target_source are saved in JSON.
+Planner updates may refine the reference before preparation completes; the
+reference is then held through haptic translation. axhline draws each component
+on its matching plot, with target values labelled in metres. Y-axis limits
+include both measured positions and the target. Phase shading is preserved.
+
+The three separate Matplotlib axes refresh at up to 5 Hz; full incoming pose
+samples are retained in CSV. Display points are decimated after 2,000 samples
+to bound drawing work. The process runs at lower scheduling priority, outside
+the two CPUs reserved for haptic control. Hiding the plot window keeps logging
+active; the simulation stop helper finalizes the recording and closes it.

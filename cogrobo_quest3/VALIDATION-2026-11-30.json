@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-30",
+  "integration_pytest": {
+    "passed": 284,
+    "failed": 0
+  },
+  "ros_colcon_build": {
+    "packages": 3,
+    "passed": true
+  },
+  "ros_package_tests": {
+    "tests": 163,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "native_touchx_checks": "C# compiled; force-model, continuous-rating clamp, centring cap, cutoff and calibration-loss self-tests passed without SDK initialization",
+  "pc_unity_checks": [
+    "C# project compilation",
+    "hemisphere geometry and outward normals",
+    "readable overlay through obstruction; 769 cyan pixels"
+  ],
+  "quest_unity_checks": [
+    "C# project compilation",
+    "head direction at arbitrary headings",
+    "pitch",
+    "yaw wrap",
+    "fresh grip resets without a jump"
+  ],
+  "isolated_ros_plot_check": {
+    "passed": true,
+    "domain": 123,
+    "hardware_accessed": false,
+    "covers": [
+      "mode transitions",
+      "haptic toggle off freezes recording",
+      "next activation creates new run",
+      "clock reset",
+      "phase shading",
+      "horizontal target XYZ",
+      "CSV and PNG export"
+    ]
+  },
+  "layout_helper": [
+    "compatibility symlinks created in disposable home",
+    "existing user directories preserved"
+  ],
+  "current_hardware_test": "Physical Quest/Touch X tests were not rerun for this publication; the working source and saved profile from the previous operator sessions are included.",
+  "generated_artifacts": "Build outputs, logs, test recordings, pairing material and installed SDK binaries are regenerated locally and excluded from Git."
+}

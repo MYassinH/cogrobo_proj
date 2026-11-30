@@ -67,15 +67,20 @@ class LockedFlower:
     normal: tuple
     standoff: tuple
     last_seen: float
+    diameter: float = 0.
 
     @classmethod
-    def make(cls, flower_id, contact, distance, last_seen):
+    def make(cls, flower_id, contact, distance, last_seen, diameter=0.):
         normal = unit(rotate(contact.rotation, (0., 0., 1.)))
-        return cls(flower_id, contact, normal, approach_point(contact, distance), last_seen)
+        try:diameter=float(diameter)
+        except (TypeError,ValueError):diameter=0.
+        if not math.isfinite(diameter) or not 0.<=diameter<=.20:diameter=0.
+        return cls(flower_id, contact, normal, approach_point(contact, distance), last_seen, float(diameter))
 
     def as_dict(self):
         return {"id": self.id, "position": list(self.contact.translation), "normal": list(self.normal),
-                "standoff": list(self.standoff), "lastSeen": self.last_seen, "locked": True}
+                "standoff": list(self.standoff), "lastSeen": self.last_seen, "locked": True,
+                "diameter": self.diameter}
 
 
 def alignment_waypoints(point, start_q, end_q, wrist_from_tip, angle_step=.04):
