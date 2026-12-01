@@ -31,6 +31,10 @@ The [operator guide](OPERATOR-GUIDE.txt) is the full operating reference. The
 planning, frames, force rendering and mode ownership. Older dated entries in
 other notes describe previous profiles.
 
+The [haptic motion and force calculation PDF](documents/Haptic_Motion_and_Force_Calculations.pdf)
+explains the input mapping, hemisphere projection, speed response and force
+rendering equations for the saved profile, with worked examples and source links.
+
 ## Prepare a checkout
 
 The deployed layout uses two paths under the WSL user's home:
@@ -154,6 +158,15 @@ The latter uses isolated synthetic ROS telemetry, not the device. The live
 checks under `tests/check_*` require their documented simulator/device setup;
 they should not be mixed into an operator session. `haptic/Check-Offline.ps1`
 compiles and exercises the force model without enabling forces.
+
+The [1 December 2026 hardware validation](VALIDATION-2026-12-01.json) records
+live Quest video confirmed in all three modes and real robot-head movement
+verified again after a full restart. If video is live but head control reports
+tracking unavailable, keep the headset worn and awake, restart the Quest
+viewer, then release and hold the right side grip again in Manual.
+Run timed mode-cycling checks separately from an operator approach: a mode
+change interrupts the current arm action. Touch X was not retested in that
+session; its saved profile and runtime source are unchanged.
 
 Unity `Assets`, `Packages`, settings, build/check scripts, ROS source, native
 adapter source, diagnostics and guides are included. Regenerate Unity builds,

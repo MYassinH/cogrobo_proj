@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-01",
+  "source_base_commit": "e26afe481d860e4dddde45fa43f3b4b08611c8e0",
+  "runtime_source_changed": false,
+  "physical_quest3": {
+    "client_version": "2.3 (version code 5)",
+    "transport": "USB with authorized ADB and the production TLS robot-eye bridge",
+    "video_modes_operator_confirmed": [
+      "manual",
+      "assisted",
+      "autonomous"
+    ],
+    "manual_head_control": {
+      "input": "real headset yaw/pitch with right side grip",
+      "robot_feedback": "actual Gazebo joint states and head/camera TF",
+      "observed_head_commands": 1001,
+      "yaw_range_degrees": 101.998,
+      "pitch_range_degrees": 68.751,
+      "camera_rotation_changed": true,
+      "verified_after_full_restart": true
+    },
+    "tracking_recovery": "An initial invalid OpenXR pose recovered after restarting the Quest viewer; valid tracking was observed again after a full session restart.",
+    "full_simulation_and_viewer_restart": true,
+    "post_restart_stream_disconnects_observed": 0,
+    "post_restart_decode_fps_observed": [
+      9.2,
+      11.2
+    ],
+    "autonomous_operator_feedback": "Operator confirmed the approach works and requested a fresh restart for another test.",
+    "autonomous_completion_recorded": false,
+    "autonomous_test_limit": "The monitored approach received an explicit Manual request before reaching its final endpoint. An earlier timed mode-cycling check also returned to Manual during the operator test. That helper was stopped before the final restart, and mode control was left to the operator."
+  },
+  "physical_touchx": {
+    "rerun_in_this_session": false,
+    "last_saved_operator_validation_date": "2026-11-25",
+    "profile_and_runtime_source_unchanged": true
+  },
+  "software_baseline": "See VALIDATION-2026-11-30.json for the existing 284 integration tests, 163 ROS package tests and Unity/native checks. Runtime source is unchanged for this documentation update.",
+  "documents": {
+    "path": "documents/Haptic_Motion_and_Force_Calculations.pdf",
+    "pages": 6,
+    "sha256": "cf4e736319aa73b564bafd8297edbbd801c62e00a1bcd9fe95f63cfb887d4b86"
+  },
+  "publication_checks": {
+    "core_source_hashes_verified": 71,
+    "pdf_structure_checked": true,
+    "runtime_credentials_and_raw_logs_excluded": true
+  }
+}

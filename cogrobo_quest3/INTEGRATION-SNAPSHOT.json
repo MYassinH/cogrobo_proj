@@ -1,6 +1,6 @@
 {
-  "snapshot_date": "2026-11-30",
-  "last_operator_validation_date": "2026-11-25",
+  "snapshot_date": "2026-12-01",
+  "last_operator_validation_date": "2026-12-01",
   "included_components": [
     "ROS/Gazebo TIAGo simulation and flower perception",
     "Assisted collision-aware positioning/normal alignment/hemisphere entry",
@@ -116,5 +116,16 @@
     "strawberry_sim_ws/vr_preview/Assets/Scripts/PCStreamRenderer.cs": "12500b3e4661f45fd2ad70f39e7e59c11abc35e940cc212e4903853bb549b0ea",
     "strawberry_sim_ws/vr_preview/Assets/Scripts/QuestConnection.cs": "d8213ea928729c36b08779c102d06d153eaeea4c1fc4136240c0e7a8300ac861",
     "strawberry_sim_ws/vr_preview/Assets/Scripts/RobotDesktopControl.cs": "3ca8c53cf48dfc48665e463aac9258ad9953f75ef291285242d23523429e74d0"
-  }
+  },
+  "component_operator_validation_dates": {
+    "quest3": "2026-12-01",
+    "touchx": "2026-11-25"
+  },
+  "documentation": [
+    {
+      "path": "cogrobo_quest3/documents/Haptic_Motion_and_Force_Calculations.pdf",
+      "date": "2026-12-01",
+      "sha256": "cf4e736319aa73b564bafd8297edbbd801c62e00a1bcd9fe95f63cfb887d4b86"
+    }
+  ]
 }
