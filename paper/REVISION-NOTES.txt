@@ -75,3 +75,12 @@ HAPTIC INTERPRETATION CLARIFICATION
   describe haptic resistance to inward stylus motion near the flower plane,
   alongside independent robot-side clearance guarding. The figures do not
   isolate haptics from the other assistance mechanisms.
+
+FIGURE PRESENTATION CLEANUP
+  Removed the desktop-window shadow from the alignment plot's left margin,
+  retaining its axis and tick values. Added a 24-pixel header for a phase key.
+  Both Assisted plots now use distinct matching phase colours: waiting is
+  purple, automatic approach blue, haptic control orange, PC Assisted green.
+  Original phase boundaries, including short interruptions, were retained
+  from source screenshot colours. Recorded curves and time axes were not
+  regenerated. The source JPEG files remain unchanged.

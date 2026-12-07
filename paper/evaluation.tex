@@ -10,7 +10,7 @@ illustrate operating behaviour rather than a controlled paired experiment.
 \begin{figure*}[t]
  \centering
  \includegraphics[width=.94\textwidth]{figures/assisted_position.pdf}
- \caption{Measured contact-tip XYZ during an Assisted run. Shading identifies
+ \caption{Measured contact-tip XYZ during an Assisted run. Coloured bands identify
  waiting/planning, automatic approach, haptic control and PC Assisted input.
  Black dashed lines retain the recorded automatic hemisphere-approach
  target. Red dashed lines show an independently saved camera estimate of
@@ -120,7 +120,8 @@ contact-force measurement at the robot or tissue loading at the flower.
  \caption{Normal-alignment error during the same Assisted run as
  Fig.~\ref{fig:assisted_manual_xyz}. The initial error is approximately
  $95^\circ$. It decreases smoothly during automatic preparation, approaches
- zero, and remains small during the subsequent operator-control phases.
+ zero, and remains small during subsequent haptic control and waiting.
+ The phase colours and legend match Fig.~\ref{fig:assisted_manual_xyz}.
  The trace documents the measured tool-to-flower normal error, rather than
  assuming alignment throughout the entire run.}
  \label{fig:assisted_alignment}
@@ -132,7 +133,8 @@ Figure~\ref{fig:assisted_alignment} reports the pointing error $\theta(t)$
 from~\eqref{eq:geometry}, in degrees. The tool starts substantially
 misaligned. At approximately $18$~s the error begins a smooth reduction
 from about $95^\circ$ to near zero by approximately $20$~s. It remains
-small during the later haptic and PC Assisted phases. Together with the
+small during the later haptic-control intervals and the following waiting
+period. Together with the
 position record, this shows automatic orientation preparation followed
 by sustained normal alignment during operator translation. The near-zero
 display does not establish an exact zero error or a universal bound.
@@ -140,7 +142,8 @@ display does not establish an exact zero error or a universal bound.
 \subsection{Scope of the Comparison}
 
 The plots retain the original recorded curves; only footer cropping and
-the documented reference annotations have been applied. The examples
+documented reference annotations, phase recolouring and alignment-margin
+cleanup have been applied. The examples
 have different durations and starting configurations. Current Manual uses
 keyboard control, whereas Assisted uses Touch X with automation and
 different configured speed profiles. A controlled study should match

@@ -21,7 +21,9 @@ Figure 10: assisted_force_run.pdf / .png
 Figure 11: assisted_normal_alignment.pdf / .png
   Measured normal-angle error from the same run as the Assisted XYZ plot.
   Initial error is about 95 degrees, then falls smoothly to near zero
-  during preparation and stays small in subsequent operator control.
+  during preparation and stays small in later haptic control and waiting.
+  The left-margin window shadow is removed and Y tick labels retained.
+  A 24-pixel header extension provides the same phase legend as Figure 8.
 
 SHARED RED REFERENCE
   Old camera estimate: X=0.13793341464200526 m,
@@ -36,6 +38,12 @@ REPRODUCIBILITY
   source/ contains the unchanged four supplied JPEG files.
   prepare_figures.py wraps those JPEGs in PDF pages and adds documented
   vector overlays. It does not regenerate or interpolate recorded curves.
+  Assisted phase backgrounds use the same distinct palette in both plots:
+  purple waiting/planning, blue automatic approach, orange haptic control,
+  green PC Assisted input. Background boundaries are read from the original
+  raster colours, including brief interruptions, to source-pixel precision.
+  Use --only assisted_position --only assisted_normal_alignment to refresh
+  these plots without regenerating the other exports.
   It requires Pillow and ReportLab plus Poppler's pdftoppm command.
   Ordinary paper builds use the prepared PDFs and need none of these
   figure-preparation dependencies.

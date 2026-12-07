@@ -19,6 +19,52 @@
       "pdf": "assisted_position.pdf",
       "web_preview": "assisted_position.png",
       "data_edits": false,
+      "presentation_edits": [
+        "distinct phase colours; original recorded phase boundaries retained",
+        "shared four-phase legend"
+      ],
+      "phase_spans_source_pixels": [
+        {
+          "left_px": 131,
+          "right_px": 318,
+          "phase": "assisted"
+        },
+        {
+          "left_px": 318,
+          "right_px": 471,
+          "phase": "waiting"
+        },
+        {
+          "left_px": 471,
+          "right_px": 541,
+          "phase": "automatic"
+        },
+        {
+          "left_px": 541,
+          "right_px": 572,
+          "phase": "waiting"
+        },
+        {
+          "left_px": 572,
+          "right_px": 676,
+          "phase": "haptic"
+        },
+        {
+          "left_px": 676,
+          "right_px": 680,
+          "phase": "waiting"
+        },
+        {
+          "left_px": 680,
+          "right_px": 689,
+          "phase": "haptic"
+        },
+        {
+          "left_px": 689,
+          "right_px": 916,
+          "phase": "waiting"
+        }
+      ],
       "reference_edits": [
         "added red old-camera flower-centre references; retained black approach references"
       ]
@@ -81,10 +127,58 @@
         487
       ],
       "removed_bottom_px": 0,
-      "inserted_height_px": 0,
+      "inserted_height_px": 24,
       "pdf": "assisted_normal_alignment.pdf",
       "web_preview": "assisted_normal_alignment.png",
       "data_edits": false,
+      "presentation_edits": [
+        "distinct phase colours; original recorded phase boundaries retained",
+        "shared four-phase legend",
+        "removed left-margin window shadow; reset Y tick labels",
+        "inserted 24 pixels above plot for legend"
+      ],
+      "phase_spans_source_pixels": [
+        {
+          "left_px": 62,
+          "right_px": 241,
+          "phase": "assisted"
+        },
+        {
+          "left_px": 241,
+          "right_px": 387,
+          "phase": "waiting"
+        },
+        {
+          "left_px": 387,
+          "right_px": 455,
+          "phase": "automatic"
+        },
+        {
+          "left_px": 455,
+          "right_px": 483,
+          "phase": "waiting"
+        },
+        {
+          "left_px": 483,
+          "right_px": 584,
+          "phase": "haptic"
+        },
+        {
+          "left_px": 584,
+          "right_px": 588,
+          "phase": "waiting"
+        },
+        {
+          "left_px": 588,
+          "right_px": 597,
+          "phase": "haptic"
+        },
+        {
+          "left_px": 597,
+          "right_px": 828,
+          "phase": "waiting"
+        }
+      ],
       "reference_edits": []
     }
   ],
@@ -98,5 +192,23 @@
     "source": "/home/myassin/cogrobo_proj/strawberry_sim_ws/run/vision-integration-result.json",
     "note": "Old camera estimate, not recovered from these screenshot runs"
   },
-  "annotation_accuracy": "Reference lines positioned from labelled raster ticks (approximately one source pixel)"
+  "annotation_accuracy": "Reference lines positioned from labelled raster ticks (approximately one source pixel)",
+  "phase_palette": {
+    "waiting": {
+      "label": "Waiting / planning",
+      "color": "#e8d8f4"
+    },
+    "automatic": {
+      "label": "Automatic approach",
+      "color": "#cbe5fa"
+    },
+    "haptic": {
+      "label": "Haptic control",
+      "color": "#fde0b0"
+    },
+    "assisted": {
+      "label": "PC Assisted input",
+      "color": "#ceebd8"
+    }
+  }
 }

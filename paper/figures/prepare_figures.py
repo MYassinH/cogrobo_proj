@@ -7,7 +7,9 @@ at its original scale to show an independently saved camera estimate.
 """
 import hashlib
 import json
+import argparse
 from pathlib import Path
+from statistics import median
 import subprocess
 
 from PIL import Image
@@ -16,6 +18,18 @@ from reportlab.pdfgen.canvas import Canvas
 ROOT = Path(__file__).resolve().parent
 FLOWER = (0.13793341464200526, 1.3719671471581107, 0.6881808873032415)
 RED = "#be3037"
+PHASE_COLORS = {
+    "waiting": "#e8d8f4",
+    "automatic": "#cbe5fa",
+    "haptic": "#fde0b0",
+    "assisted": "#ceebd8",
+}
+PHASE_LABELS = {
+    "waiting": "Waiting / planning",
+    "automatic": "Automatic approach",
+    "haptic": "Haptic control",
+    "assisted": "PC Assisted input",
+}
 PLOTS = (
     ("Assisted mode position.jpg", "assisted_position", None),
     ("Manual plot.jpg", "manual_position", 750),
@@ -86,6 +100,77 @@ def annotate_assisted(canvas):
         reference(canvas, 116, 930, y, 140, text_y, axis, value)
 
 
+def phase_spans(source, stem):
+    """Read phase colours from the screenshot; do not infer robot measurements.
+
+    Medians exclude sparse curve pixels; a seven-column vote suppresses grid
+    and JPEG noise. Short recorded interruptions shared by both plots remain.
+    Boundaries retain the screenshot's approximately one-pixel precision.
+    """
+    if stem == "assisted_position":
+        left, right = 131, 916
+        rows = (88, 90, 115, 125, 160, 190, 235, 240)
+    else:
+        left, right = 62, 828
+        rows = (76, 80, 85, 120, 130, 170, 200, 250, 300, 350, 430)
+    with Image.open(source) as original:
+        phases = []
+        for x in range(left, right):
+            r, g, b = (median(original.getpixel((x, y))[c] for y in rows)
+                       for c in range(3))
+            if b-r > 7:
+                phase = "automatic"
+            elif r-b > 10:
+                phase = "haptic"
+            else:
+                phase = "assisted" if (r+g+b)/3 > 241.2 else "waiting"
+            phases.append(phase)
+    smooth = []
+    for i in range(len(phases)):
+        local = phases[max(0, i-3):i+4]
+        smooth.append(max(PHASE_LABELS, key=local.count))
+    spans = []
+    for i, phase in enumerate(smooth):
+        if not spans or spans[-1]["phase"] != phase:
+            spans.append({"left_px": left+i, "right_px": left+i+1, "phase": phase})
+        else:
+            spans[-1]["right_px"] = left+i+1
+    return spans
+
+
+def recolor_phases(canvas, spans, panels):
+    # Darken replaces the light background colours while retaining dark trace,
+    # reference, grid and text strokes. The curves are never regenerated.
+    canvas.saveState()
+    canvas.setBlendMode("Darken")
+    for top, bottom in panels:
+        for span in spans:
+            rectangle(canvas, span["left_px"], top,
+                      span["right_px"]-span["left_px"], bottom-top,
+                      PHASE_COLORS[span["phase"]])
+    canvas.restoreState()
+
+
+def position_phase_key(canvas):
+    for x, phase in zip((137, 291, 456, 589), PHASE_LABELS):
+        rectangle(canvas, x, 41, 23, 8, PHASE_COLORS[phase])
+
+
+def alignment_phase_key(canvas):
+    for x, phase in zip((69, 263, 457, 637), PHASE_LABELS):
+        rectangle(canvas, x, 64, 22, 9, PHASE_COLORS[phase])
+        label(canvas, x+30, 73, PHASE_LABELS[phase], 10.5, "#263445")
+
+
+def clean_alignment_margin(canvas, offset):
+    # The source has a desktop-window shadow across the left margin. Clear
+    # only that margin and replace its tick labels; the plot begins at x=46.
+    rectangle(canvas, 0, 0, 40, 487+offset)
+    for value in range(0, 101, 20):
+        y = 405 - value*3.10 + offset
+        label(canvas, 37, y+4, str(value), 12, "black", "right")
+
+
 def remove_manual_reference(canvas, y, keep=None):
     # Cover only the reference-line strip. Preserve the original coloured curve
     # where the Y trace crosses that strip; no curve interpolation is performed.
@@ -134,13 +219,26 @@ def annotate_manual(canvas):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", action="append", choices=[p[1] for p in PLOTS],
+                        help="Regenerate only these plots; retain other provenance entries")
+    selected = parser.parse_args().only
+    manifest = ROOT / "figure-provenance.json"
+    previous = json.loads(manifest.read_text()) if manifest.exists() else {}
     provenance = {"source_archive": "Untitled_Message.zip", "figures": [],
                   "flower_reference": {"coordinates_m": FLOWER,
                     "frame": "gazebo_world",
                     "source": "/home/myassin/cogrobo_proj/strawberry_sim_ws/run/vision-integration-result.json",
                     "note": "Old camera estimate, not recovered from these screenshot runs"},
-                  "annotation_accuracy": "Reference lines positioned from labelled raster ticks (approximately one source pixel)"}
+                  "annotation_accuracy": "Reference lines positioned from labelled raster ticks (approximately one source pixel)",
+                  "phase_palette": {p: {"label": PHASE_LABELS[p], "color": color}
+                                    for p, color in PHASE_COLORS.items()}}
     for filename, stem, bottom in PLOTS:
+        if selected and stem not in selected:
+            saved = next((p for p in previous.get("figures", []) if p["pdf"] == stem+".pdf"), None)
+            if saved:
+                provenance["figures"].append(saved)
+            continue
         source = ROOT / "source" / filename
         with Image.open(source) as image:
             width, height = image.size
@@ -149,20 +247,32 @@ def main():
             raise ValueError(f"Invalid crop for {filename}")
         scale = 0.5  # Two source pixels per PDF point; previews use 144 dpi.
         extension = 86 if stem == "manual_position" else 0
+        if stem == "assisted_normal_alignment":
+            extension = 24  # Space for the same four-phase key as the XYZ plot.
         output_height = visible_height + extension
+        spans = (phase_spans(source, stem)
+                 if stem in ("assisted_position", "assisted_normal_alignment") else [])
         pdf = ROOT / f"{stem}.pdf"
         canvas = Canvas(str(pdf), pagesize=(width * scale, output_height * scale))
         canvas.setTitle(stem.replace("_", " ").title())
         canvas.setSubject("Original recorded curves with documented reference annotations")
         canvas.translate(0, output_height*scale)
         canvas.scale(scale, -scale)
-        if extension:
+        if stem == "manual_position":
             draw_slice(canvas, source, width, height, 0, 484)
             draw_slice(canvas, source, width, height, 484, visible_height, extension)
             annotate_manual(canvas)
+        elif stem == "assisted_normal_alignment":
+            draw_slice(canvas, source, width, height, 0, 54)
+            draw_slice(canvas, source, width, height, 54, visible_height, extension)
+            clean_alignment_margin(canvas, extension)
+            recolor_phases(canvas, spans, ((73+extension, 441+extension),))
+            alignment_phase_key(canvas)
         else:
             draw_slice(canvas, source, width, height, 0, visible_height)
             if stem == "assisted_position":
+                recolor_phases(canvas, spans, ((83, 245), (282, 445), (482, 644)))
+                position_phase_key(canvas)
                 annotate_assisted(canvas)
         canvas.showPage()
         canvas.save()
@@ -178,6 +288,13 @@ def main():
             "pdf": pdf.name,
             "web_preview": f"{stem}.png",
             "data_edits": False,
+            "presentation_edits": (["distinct phase colours; original recorded phase boundaries retained",
+                                    "shared four-phase legend"]
+                                   if spans else []) +
+                                  (["removed left-margin window shadow; reset Y tick labels",
+                                    "inserted 24 pixels above plot for legend"]
+                                   if stem == "assisted_normal_alignment" else []),
+            "phase_spans_source_pixels": spans,
             "reference_edits": (["added red old-camera flower-centre references; retained black approach references"]
                                 if stem == "assisted_position" else
                                 ["removed black approach references", "added red old-camera flower-centre references",
