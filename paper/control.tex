@@ -4,8 +4,7 @@
 This section presents the control formulation implemented in the project's
 GitHub repository~\cite{cogrobo2026}. Assisted mode with Touch X includes
 automatic robot preparation followed by operator-controlled translation.
-It differs from both the earlier cursor-controlled cylindrical corridor
-and the separate, fully automatic arm-approach mode.
+The comparison baseline is Manual operation through the keyboard interface.
 
 \subsection{Target Geometry and Control Point}
 \label{sec:geometry}
@@ -292,7 +291,7 @@ lease. These forces are virtual-fixture commands at the stylus, not
 measured forces on a flower. Robot containment is enforced independently
 of the finite, compliant haptic reaction.
 
-\subsection{Manual and Autonomous Modes}
+\subsection{Manual Baseline and Motion Safeguards}
 \label{sec:modes}
 
 In Manual mode, keyboard commands translate and rotate the tool and drive
@@ -300,16 +299,10 @@ the base. No flower-relative normal alignment, hemisphere-entry motion,
 hemisphere constraint, or Touch X force rendering is applied. General
 deadman, timeout, joint, collision, and Servo safeguards remain active.
 Quest head control is available in Manual; its robot-eye video is
-available in every mode. Touch X control belongs to Assisted in the saved
+available in both modes. Touch X control belongs to Assisted in the saved
 implementation; the Manual baseline uses the keyboard interface.
 
-The separate Autonomous arm mode uses a $0.15$~m stand-off, tip-held
-alignment, and a complete fixed-orientation straight path to
-$\vect{c}$. Cartesian plans require success and path fraction at least
-$0.999$; the final measured centre-distance criterion is $3$~mm.
-Nominal positioning/approach ceilings are $0.030$/$0.005$~m/s.
-This endpoint differs from Assisted entry and its $2$~mm clearance policy.
-Both automatic workflows acquire exclusive arm ownership and pause Servo
-during trajectory execution. Target or mode changes, stale state,
-planning/execution failure, and the $180$~s motion watchdog interrupt
-execution; neither workflow autonomously navigates between plants.
+During Assisted preparation, the controller acquires exclusive arm
+ownership and pauses Servo during trajectory execution. Target or mode
+changes, stale state, planning/execution failure, and the $180$~s motion
+watchdog interrupt execution. Base navigation remains operator-controlled.

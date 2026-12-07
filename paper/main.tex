@@ -43,8 +43,7 @@ automatic entry inside a flower-scaled hemisphere. After stylus centring,
 the operator controls translation while normal alignment, workspace and
 clearance guards remain active. Bounded virtual-fixture forces communicate
 the curved wall, flower-plane boundary and robot-motion restrictions.
-Manual mode supplies a baseline without flower-relative automation; a
-separate Autonomous mode performs a complete planned arm approach.
+Manual mode supplies a baseline without flower-relative automation.
 Recorded XYZ trajectories, commanded forces and normal-alignment error
 illustrate the approach behaviour. Assisted settles above an independently
 saved flower-centre estimate, while Manual includes lower Z excursions.
@@ -113,7 +112,7 @@ spatial visualization with guidance and collision awareness, whose
 benefits for flower interaction require evaluation.
 
 These approaches leave a gap for flower interaction. Pollination
-systems~\cite{ohi2018,kong2025} emphasize autonomous workflows; missed,
+systems~\cite{ohi2018,kong2025} emphasize automated workflows; missed,
 mislocated, or partly hidden flowers also motivate operator judgment.
 Flower-perception studies~\cite{wang2025,xu2026,shrestha2025} report
 detection, status, or pose accuracy, but do not connect these estimates
@@ -136,7 +135,7 @@ are to:
     manipulator and RGB-D sensing;
     \item estimate flower position and facing direction from RGB-D data,
     track flowers, and select a target flower;
-    \item provide flower-relative assisted control and an autonomous
+    \item provide flower-relative Assisted control and a Manual
     approach baseline;
     \item provide immersive visualization on the Meta Quest 3 and haptic
     guidance through the Touch X; and
@@ -157,16 +156,16 @@ Fig.~\ref{fig:system_architecture} presents the overall system
 architecture. The perception layer processes RGB-D images to estimate
 and track flower positions and facing directions. The guidance layer
 uses the selected target and operator commands to generate motion
-commands in Manual, Assisted, or Autonomous mode. These commands are
+commands in Manual or Assisted mode. These commands are
 passed to the robot layer for safety checks and execution, while robot
 state and transform information provide feedback to perception and
 control. The interface displays the robot and flower targets. Touch X supplies
 Assisted input and locally rendered virtual-fixture forces; Quest 3
-provides robot-eye video in every mode.
+provides robot-eye video in both modes.
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=\textwidth]{arch.png}
+    \includegraphics[width=\textwidth]{figures/architecture.pdf}
     \caption{Overall architecture of the visual--haptic robotic
     pollination system. The perception, guidance, and robot layers
     exchange flower estimates, motion commands, and robot state.
@@ -243,7 +242,7 @@ A documented 12-second functional check recorded approximately
 
 \subsection{Operator Interface and Evaluation}
 
-The Unity desktop application provides Manual, Assisted, and Autonomous modes. It supports base and tool control, target selection, and visual motion guidance. Control enabling, velocity limits, command timeouts, and stopping safeguards are implemented.
+This report focuses on the Manual and Assisted modes of the Unity desktop application. It supports base and tool control, target selection, and visual motion guidance. Control enabling, velocity limits, command timeouts, and stopping safeguards are implemented.
 
 The robot-eye view is streamed to the Meta Quest 3, providing an immersive first-person view of the simulated environment. The Unity application also displays the synchronized robot, greenhouse, selected target, and motion feedback to support operator decisions during navigation and flower approach.
 
@@ -287,7 +286,7 @@ collision checks bound the effect of remaining errors.
 target choice and motion authority, while the system assists with
 alignment and limits outward and inward motion near the flower. The
 Quest 3 view and Touch X forces make this assistance visible and tangible
-to the operator; the separate Autonomous arm mode provides a reference.
+to the operator. Manual operation provides the comparison baseline.
 
 \subsection{Target Reference and Motion Scope}
 
@@ -299,8 +298,8 @@ between the moving arm and this fixed target. The seven-joint arm moves
 the contact tip; the base and torso remain fixed during approach. MoveIt
 checks the robot and raised-bed collision boxes, while plant and flower
 geometry remain visual only. Section~\ref{sec:geometry} defines the shared
-notation and distinguishes Assisted hemisphere entry from Autonomous
-arrival at the flower centre.
+notation for Assisted preparation, hemisphere entry, and subsequent
+operator-controlled movement.
 
 \subsection{Flower Perception}
 \label{sec:perception}
@@ -525,8 +524,7 @@ The platform combines RGB-D flower perception, immersive visualization,
 and Touch X shared control. Assisted prepares a normal posture and enters
 the flower-scaled hemisphere before stylus translation, then maintains
 pointing, bounds motion and renders virtual-fixture forces. Manual leaves
-the approach to the operator; Autonomous plans through to the flower
-centre. The recorded Assisted example shows a smooth final approach and
+the approach to the operator. The recorded Assisted example shows a smooth final approach and
 a marked reduction in normal-alignment error; the Manual example includes
 lower Z excursions relative to the shared reference. The force record
 shows bounded device commands during operator interaction. Haptic resistance
