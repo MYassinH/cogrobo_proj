@@ -67,10 +67,10 @@ def label(canvas, x, y, text, size=10, color=RED, align="left"):
     canvas.restoreState()
 
 
-def draw_slice(canvas, source, width, height, top, bottom, offset=0):
+def draw_slice(canvas, source, width, height, top, bottom, offset=0, left=0):
     canvas.saveState()
     path = canvas.beginPath()
-    path.rect(0, top + offset, width, bottom - top)
+    path.rect(left, top + offset, width-left, bottom - top)
     canvas.clipPath(path, stroke=0, fill=0)
     # Cancel the image-coordinate reflection for the JPEG itself.
     canvas.saveState()
@@ -165,7 +165,9 @@ def alignment_phase_key(canvas):
 def clean_alignment_margin(canvas, offset):
     # The source has a desktop-window shadow across the left margin. Clear
     # only that margin and replace its tick labels; the plot begins at x=46.
-    rectangle(canvas, 0, 0, 40, 487+offset)
+    # Overpaint beyond the page edge to avoid a PDF interpolation hairline
+    # from the underlying JPEG shadow when the figure is scaled in LaTeX.
+    rectangle(canvas, -2, -2, 42, 491+offset)
     for value in range(0, 101, 20):
         y = 405 - value*3.10 + offset
         label(canvas, 37, y+4, str(value), 12, "black", "right")
@@ -263,8 +265,8 @@ def main():
             draw_slice(canvas, source, width, height, 484, visible_height, extension)
             annotate_manual(canvas)
         elif stem == "assisted_normal_alignment":
-            draw_slice(canvas, source, width, height, 0, 54)
-            draw_slice(canvas, source, width, height, 54, visible_height, extension)
+            draw_slice(canvas, source, width, height, 0, 54, left=40)
+            draw_slice(canvas, source, width, height, 54, visible_height, extension, left=40)
             clean_alignment_margin(canvas, extension)
             recolor_phases(canvas, spans, ((73+extension, 441+extension),))
             alignment_phase_key(canvas)
