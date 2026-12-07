@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Prepare recorded scientific plots with reproducible vector annotations.
+
+Original JPEGs and their recorded curves are retained. PDF clipping removes
+footers; vector overlays correct reference lines. The Manual Y axis is extended
+at its original scale to show an independently saved camera estimate.
+"""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+
+from PIL import Image
+from reportlab.pdfgen.canvas import Canvas
+
+ROOT = Path(__file__).resolve().parent
+FLOWER = (0.13793341464200526, 1.3719671471581107, 0.6881808873032415)
+RED = "#be3037"
+PLOTS = (
+    ("Assisted mode position.jpg", "assisted_position", None),
+    ("Manual plot.jpg", "manual_position", 750),
+    ("Force plot.jpg", "assisted_force_run", 750),
+    ("Assisted mode alignment.jpg", "assisted_normal_alignment", None),
+)
+
+
+def rectangle(canvas, x, y, width, height, color="white"):
+    canvas.setFillColor(color)
+    canvas.rect(x, y, width, height, stroke=0, fill=1)
+
+
+def line(canvas, x0, y0, x1, y1, color, width=1, dash=()):
+    canvas.setStrokeColor(color)
+    canvas.setLineWidth(width)
+    canvas.setDash(dash)
+    canvas.line(x0, y0, x1, y1)
+    canvas.setDash()
+
+
+def label(canvas, x, y, text, size=10, color=RED, align="left"):
+    # Drawing coordinates below use source-image pixels, with y increasing down.
+    canvas.saveState()
+    canvas.translate(x, y)
+    canvas.scale(1, -1)
+    canvas.setFillColor(color)
+    canvas.setFont("Helvetica", size)
+    if align == "right":
+        canvas.drawRightString(0, 0, text)
+    elif align == "center":
+        canvas.drawCentredString(0, 0, text)
+    else:
+        canvas.drawString(0, 0, text)
+    canvas.restoreState()
+
+
+def draw_slice(canvas, source, width, height, top, bottom, offset=0):
+    canvas.saveState()
+    path = canvas.beginPath()
+    path.rect(0, top + offset, width, bottom - top)
+    canvas.clipPath(path, stroke=0, fill=0)
+    # Cancel the image-coordinate reflection for the JPEG itself.
+    canvas.saveState()
+    canvas.translate(0, height + offset)
+    canvas.scale(1, -1)
+    canvas.drawImage(str(source), 0, 0, width=width, height=height)
+    canvas.restoreState()
+    canvas.restoreState()
+
+
+def reference(canvas, left, right, y, text_x, text_y, axis, value):
+    line(canvas, left, y, right, y, RED, 1.25, (7, 5))
+    label(canvas, text_x, text_y, f"Flower {axis}: {value:.5f} m")
+
+
+def annotate_assisted(canvas):
+    label(canvas, 480, 68,
+          "Red dashed: flower centre (old camera estimate; gazebo_world, metres)",
+          size=11, align="center")
+    # Calibrated against the original labelled ticks; axes and curves unchanged.
+    # X: 0.20 at y=105, 0.05 at y=216; Y: 1.55 at 304, 1.40 at 410;
+    # Z: 0.85 at 495, 0.70 at 632. Rounded pixels limit placement precision.
+    ys = (105 + (0.20-FLOWER[0])*740,
+          304 + (1.55-FLOWER[1])*(106/.15),
+          495 + (0.85-FLOWER[2])*(137/.15))
+    for axis, value, y, text_y in zip("XYZ", FLOWER, ys, (169, 419, 636)):
+        reference(canvas, 116, 930, y, 140, text_y, axis, value)
+
+
+def remove_manual_reference(canvas, y, keep=None):
+    # Cover only the reference-line strip. Preserve the original coloured curve
+    # where the Y trace crosses that strip; no curve interpolation is performed.
+    segments = ((133, 929),) if keep is None else ((133, keep[0]), (keep[1], 929))
+    for left, right in segments:
+        rectangle(canvas, left, y-3.5, right-left, 7)
+    for x in (148, 314, 479, 645, 811):
+        if keep is None or not keep[0] <= x <= keep[1]:
+            line(canvas, x, y-3.5, x, y+3.5, "#d3d3d3", .6)
+
+
+def annotate_manual(canvas):
+    rectangle(canvas, 65, 31, 850, 28)
+    label(canvas, 479, 49,
+          "Red dashed: flower centre (old camera estimate) | XYZ = 0.13793 / 1.37197 / 0.68818 m",
+          size=11, align="center")
+    remove_manual_reference(canvas, 103)
+    remove_manual_reference(canvas, 386, keep=(786, 806))
+    # Remove neutral-colour dash remnants at the Y crossing. Coloured pixels
+    # of the recorded green curve are kept; no curve points are reconstructed.
+    with Image.open(ROOT / "source" / "Manual plot.jpg") as original:
+        for y in range(382, 390):
+            for x in range(786, 806):
+                rgb = original.getpixel((x, y))
+                if max(rgb)-min(rgb) < 23 and min(rgb) < 240:
+                    rectangle(canvas, x, y, 1, 1)
+    remove_manual_reference(canvas, 541+86)
+    # The Y panel is extended downwards by 86 px, at the original 4250 px/m.
+    # The complete original Z panel and time label are translated by 86 px.
+    rectangle(canvas, 133, 482, 796, 4)
+    for x in (148, 314, 479, 645, 811):
+        line(canvas, x, 482, x, 569, "#d3d3d3", .6)
+    for value in (1.38, 1.37):
+        y = 420 + (1.40-value)*4250
+        line(canvas, 133, y, 929, y, "#d3d3d3", .6)
+        line(canvas, 128, y, 132, y, "black", .8)
+        label(canvas, 123, y+4, f"{value:.2f}", 13, "black", "right")
+    line(canvas, 132, 482, 132, 569, "black", .8)
+    line(canvas, 930, 482, 930, 569, "black", .8)
+    line(canvas, 132, 569, 930, 569, "black", .8)
+    ys = (233 + (.10-FLOWER[0])*726,
+          420 + (1.40-FLOWER[1])*4250,
+          670 + (.70-FLOWER[2])*690 + 86)
+    for axis, value, y in zip("XYZ", FLOWER, ys):
+        reference(canvas, 133, 929, y, 600 if axis == "Z" else 164, y-7, axis, value)
+
+
+def main():
+    provenance = {"source_archive": "Untitled_Message.zip", "figures": [],
+                  "flower_reference": {"coordinates_m": FLOWER,
+                    "frame": "gazebo_world",
+                    "source": "/home/myassin/cogrobo_proj/strawberry_sim_ws/run/vision-integration-result.json",
+                    "note": "Old camera estimate, not recovered from these screenshot runs"},
+                  "annotation_accuracy": "Reference lines positioned from labelled raster ticks (approximately one source pixel)"}
+    for filename, stem, bottom in PLOTS:
+        source = ROOT / "source" / filename
+        with Image.open(source) as image:
+            width, height = image.size
+        visible_height = height if bottom is None else bottom
+        if not 0 < visible_height <= height:
+            raise ValueError(f"Invalid crop for {filename}")
+        scale = 0.5  # Two source pixels per PDF point; previews use 144 dpi.
+        extension = 86 if stem == "manual_position" else 0
+        output_height = visible_height + extension
+        pdf = ROOT / f"{stem}.pdf"
+        canvas = Canvas(str(pdf), pagesize=(width * scale, output_height * scale))
+        canvas.setTitle(stem.replace("_", " ").title())
+        canvas.setSubject("Original recorded curves with documented reference annotations")
+        canvas.translate(0, output_height*scale)
+        canvas.scale(scale, -scale)
+        if extension:
+            draw_slice(canvas, source, width, height, 0, 484)
+            draw_slice(canvas, source, width, height, 484, visible_height, extension)
+            annotate_manual(canvas)
+        else:
+            draw_slice(canvas, source, width, height, 0, visible_height)
+            if stem == "assisted_position":
+                annotate_assisted(canvas)
+        canvas.showPage()
+        canvas.save()
+        subprocess.run(["pdftoppm", "-f", "1", "-singlefile", "-r", "144",
+                        "-png", str(pdf), str(ROOT / stem)], check=True)
+        provenance["figures"].append({
+            "source": f"source/{filename}",
+            "source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+            "source_dimensions_px": [width, height],
+            "visible_rectangle_px": [0, 0, width, visible_height],
+            "removed_bottom_px": height - visible_height,
+            "inserted_height_px": extension,
+            "pdf": pdf.name,
+            "web_preview": f"{stem}.png",
+            "data_edits": False,
+            "reference_edits": (["added red old-camera flower-centre references; retained black approach references"]
+                                if stem == "assisted_position" else
+                                ["removed black approach references", "added red old-camera flower-centre references",
+                                 "extended Y axis at its original scale; translated Z panel down 86 pixels"]
+                                if stem == "manual_position" else []),
+        })
+        print(f"Prepared {stem}: {width} x {output_height} output pixels; "
+              f"removed {height - visible_height} footer pixels.")
+    (ROOT / "figure-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,102 @@
+{
+  "source_archive": "Untitled_Message.zip",
+  "figures": [
+    {
+      "source": "source/Assisted mode position.jpg",
+      "source_sha256": "4d7b5a01bc3b01873f9bfdf9293927a55dc2f932c56ce62d3a7ae1f3c9bb5941",
+      "source_dimensions_px": [
+        961,
+        691
+      ],
+      "visible_rectangle_px": [
+        0,
+        0,
+        961,
+        691
+      ],
+      "removed_bottom_px": 0,
+      "inserted_height_px": 0,
+      "pdf": "assisted_position.pdf",
+      "web_preview": "assisted_position.png",
+      "data_edits": false,
+      "reference_edits": [
+        "added red old-camera flower-centre references; retained black approach references"
+      ]
+    },
+    {
+      "source": "source/Manual plot.jpg",
+      "source_sha256": "7a8cd95b0105995a129af05e270cb71fa554df5f843fe2a8bb87e08b7a3fa214",
+      "source_dimensions_px": [
+        958,
+        780
+      ],
+      "visible_rectangle_px": [
+        0,
+        0,
+        958,
+        750
+      ],
+      "removed_bottom_px": 30,
+      "inserted_height_px": 86,
+      "pdf": "manual_position.pdf",
+      "web_preview": "manual_position.png",
+      "data_edits": false,
+      "reference_edits": [
+        "removed black approach references",
+        "added red old-camera flower-centre references",
+        "extended Y axis at its original scale; translated Z panel down 86 pixels"
+      ]
+    },
+    {
+      "source": "source/Force plot.jpg",
+      "source_sha256": "82852b65ce1f0245944f3cb29de4c6cc0e56fc584d004fbb9b199ae3ff404946",
+      "source_dimensions_px": [
+        958,
+        781
+      ],
+      "visible_rectangle_px": [
+        0,
+        0,
+        958,
+        750
+      ],
+      "removed_bottom_px": 31,
+      "inserted_height_px": 0,
+      "pdf": "assisted_force_run.pdf",
+      "web_preview": "assisted_force_run.png",
+      "data_edits": false,
+      "reference_edits": []
+    },
+    {
+      "source": "source/Assisted mode alignment.jpg",
+      "source_sha256": "1b531495f7fbd7ff1e3c38718270dee90ff03e7c94e58927e0859afcfaecb787",
+      "source_dimensions_px": [
+        853,
+        487
+      ],
+      "visible_rectangle_px": [
+        0,
+        0,
+        853,
+        487
+      ],
+      "removed_bottom_px": 0,
+      "inserted_height_px": 0,
+      "pdf": "assisted_normal_alignment.pdf",
+      "web_preview": "assisted_normal_alignment.png",
+      "data_edits": false,
+      "reference_edits": []
+    }
+  ],
+  "flower_reference": {
+    "coordinates_m": [
+      0.13793341464200526,
+      1.3719671471581107,
+      0.6881808873032415
+    ],
+    "frame": "gazebo_world",
+    "source": "/home/myassin/cogrobo_proj/strawberry_sim_ws/run/vision-integration-result.json",
+    "note": "Old camera estimate, not recovered from these screenshot runs"
+  },
+  "annotation_accuracy": "Reference lines positioned from labelled raster ticks (approximately one source pixel)"
+}

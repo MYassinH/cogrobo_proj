@@ -1,0 +1,540 @@
+\documentclass[letterpaper,10pt,conference]{ieeeconf}
+
+\IEEEoverridecommandlockouts
+\overrideIEEEmargins
+
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage[hidelinks,breaklinks]{hyperref}
+
+\urlstyle{same}
+
+
+% Shared notation for robot geometry, device mapping and force rendering.
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\title{Visual--Haptic Shared Autonomy for Robotic Pollination\\
+in Greenhouse Environments}
+
+\author{Mohd. Yassin Ibrahim, Omar Belal, and Nur Cholis Majid\\
+Khalifa University, Abu Dhabi, United Arab Emirates}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{plain}
+\pagestyle{plain}
+
+\begin{abstract}
+Robotic flower approach requires both target-pose estimation and controlled
+motion near delicate structures. This project integrates a TIAGo mobile
+manipulator in a simulated strawberry greenhouse with RGB-D flower
+perception, a synchronized Unity interface, Meta Quest 3 robot-eye video,
+and Touch X shared control. The perception pipeline estimates flower
+centres, normals and diameters, tracks candidates, and supports operator
+target selection. Previously recorded live Gazebo evaluation yielded
+precision 1.00, recall 0.94, median position error 6.4\,mm, and median
+normal error $1.6^\circ$. In the current Assisted implementation, one
+stylus activation initiates collision-checked normal-pose preparation and
+automatic entry inside a flower-scaled hemisphere. After stylus centring,
+the operator controls translation while normal alignment, workspace and
+clearance guards remain active. Bounded virtual-fixture forces communicate
+the curved wall, flower-plane boundary and robot-motion restrictions.
+Manual mode supplies a baseline without flower-relative automation; a
+separate Autonomous mode performs a complete planned arm approach.
+Recorded XYZ trajectories, commanded forces and normal-alignment error
+illustrate the approach behaviour. Assisted settles above an independently
+saved flower-centre estimate, while Manual includes lower Z excursions.
+These qualitative examples illustrate the intended limitation of excessive
+inward travel; physical flower damage and biological pollination are not
+measured here.
+\end{abstract}
+
+\section{Introduction}
+
+Robotic pollination offers a means of supplementing pollination in
+controlled agricultural environments through targeted flower interaction.
+The workflow requires target selection, location and approach-direction
+estimation, movement through vegetation, and controlled interaction.
+BrambleBee illustrates this integration of perception, planning, and
+manipulation for greenhouse bramble plants~\cite{ohi2018}. For strawberries,
+Kong et al. combine flower-pose estimation, a vibrating tool, and microscopic
+inspection, explicitly addressing the distinction between reaching a
+flower and checking pollination~\cite{kong2025}. These workflows motivate
+treating perception, approach control, and interaction feedback as
+connected tasks.
+
+Flower perception involves detection, segmentation, state classification,
+and three-dimensional localization. Detection identifies candidate flowers,
+whereas segmentation separates their image regions from surrounding leaves
+and stems. For strawberry flowers, VM-YOLO combines YOLOv8 with VMamba to
+balance detection performance and computational demand~\cite{wang2025}.
+State classification addresses a different question: whether the observed
+flower has a task-relevant condition. ELSF-DETR, for example, targets
+strawberry-flower pollination-status detection from visual
+cues~\cite{xu2026}. An open-flower label alone does not establish readiness
+or successful pollination.
+
+An image detection also does not directly specify how a tool should
+approach. FloPE connects flower detection and segmentation to pose
+estimation using synthetic training data and model
+distillation~\cite{shrestha2025}. Its segmentation stage transfers labels
+from larger vision models to a lightweight model, while orientation
+estimation supports direction-dependent interaction. The present project
+estimates both flower position and facing direction from RGB-D data
+(Section~\ref{sec:perception}).
+
+Teleoperation provides a way to retain human judgment during target
+selection and uncertain approaches. In strawberry cultivation, Udekwe and
+Seyyedhasani demonstrate VR-controlled mobile manipulation for yield
+monitoring~\cite{udekwe2025}. Extending this inspection workflow to flower
+interaction motivates assistance during the final approach.
+
+Haptic shared control communicates assistance through forces at the
+operator interface while retaining human participation in motion
+control~\cite{abbink2012}. For flower approach, such cues can communicate workspace boundaries
+and constrained motion, complementing visual feedback. Pruks and Ryu generate haptic virtual fixtures from interactively
+selected image features, expressing guidance through geometric primitives
+and constraints~\cite{pruks2020}. This provides a useful basis for
+specifying an approach corridor around a selected flower. Qin et al. use
+artificial potential fields to construct tubular guidance constraints for
+teleoperated manipulation~\cite{qin2024}, illustrating another method of
+shaping operator commands around a desired path.
+
+Immersive feedback can also expose the assistance itself. Luo et al. allow
+users to inspect and adjust shared-control arbitration parameters in
+VR~\cite{luo2024}. Wu et al. combine VR teleoperation, tactile feedback, and
+model predictive path integral control for predictive collision avoidance
+during delicate-object manipulation~\cite{wu2025}. These studies motivate
+spatial visualization with guidance and collision awareness, whose
+benefits for flower interaction require evaluation.
+
+These approaches leave a gap for flower interaction. Pollination
+systems~\cite{ohi2018,kong2025} emphasize autonomous workflows; missed,
+mislocated, or partly hidden flowers also motivate operator judgment.
+Flower-perception studies~\cite{wang2025,xu2026,shrestha2025} report
+detection, status, or pose accuracy, but do not connect these estimates
+to an operator's approach. Agricultural teleoperation~\cite{udekwe2025}
+relies on visual feedback, while haptic and immersive shared-control
+methods~\cite{pruks2020,qin2024,luo2024,wu2025} were developed for
+general manipulation rather than for small, delicate targets inside
+foliage.
+
+This project asks whether visual--haptic assistance can improve approach
+precision and reduce unintended contact compared with visual feedback
+alone. The operator selects the target and commands motion after automatic
+preparation; the system maintains alignment and constrains motion near
+the estimated flower and modeled obstacles. The intended contribution is an integration and comparative
+evaluation of flower-relative guidance, immersive visualization, and
+haptic feedback for strawberry flower approach. The project objectives
+are to:
+\begin{enumerate}
+    \item build a simulated strawberry greenhouse with a TIAGo mobile
+    manipulator and RGB-D sensing;
+    \item estimate flower position and facing direction from RGB-D data,
+    track flowers, and select a target flower;
+    \item provide flower-relative assisted control and an autonomous
+    approach baseline;
+    \item provide immersive visualization on the Meta Quest 3 and haptic
+    guidance through the Touch X; and
+    \item compare visual-only and visual--haptic assistance for approach
+    precision and unintended contact.
+\end{enumerate}
+This report describes the integrated platform and its current Touch X
+control, including automatic hemisphere entry, motion mapping and force
+rendering. Its scope is implementation and preliminary simulation
+validation. Recorded control plots illustrate the operating modes; a
+controlled comparison, contact modelling and biological evaluation remain
+future work.
+
+\section{System Setup}
+
+
+Fig.~\ref{fig:system_architecture} presents the overall system
+architecture. The perception layer processes RGB-D images to estimate
+and track flower positions and facing directions. The guidance layer
+uses the selected target and operator commands to generate motion
+commands in Manual, Assisted, or Autonomous mode. These commands are
+passed to the robot layer for safety checks and execution, while robot
+state and transform information provide feedback to perception and
+control. The interface displays the robot and flower targets. Touch X supplies
+Assisted input and locally rendered virtual-fixture forces; Quest 3
+provides robot-eye video in every mode.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{arch.png}
+    \caption{Overall architecture of the visual--haptic robotic
+    pollination system. The perception, guidance, and robot layers
+    exchange flower estimates, motion commands, and robot state.
+    Touch X supplies operator input and virtual-fixture feedback; the
+    Quest 3 displays the shared robot-eye view. Diagram rates summarize
+    nominal interfaces; achieved rates depend on simulation load.}
+    \label{fig:system_architecture}
+\end{figure*}
+
+
+\subsection{Simulation Environment and Robot}
+
+The implemented platform runs on Ubuntu 22.04.5 with ROS 2 Humble, Gazebo
+Classic 11, and MoveIt 2; the checked MoveIt installation is version
+2.5.10. A custom package generates a
+$9.9\times5.3\,\mathrm{m}$ enclosed greenhouse containing two continuous
+raised planters and 16 static strawberry plants, each with two visible
+open flowers. Fig.~\ref{fig:greenhouse} shows the simulated greenhouse
+and its raised-bed arrangement.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[
+        width=\columnwidth,
+        height=0.20\textheight,
+        keepaspectratio
+    ]{greenhouse.png}
+    \caption{Simulated strawberry greenhouse with two continuous
+    raised planters and 16 static plants.}
+    \label{fig:greenhouse}
+\end{figure}
+
+Plant geometry and textures are adapted from attributed Plant2SimDynamics
+assets. Fig.~\ref{fig:plant} presents the plant and flower arrangement
+in two rows. The repeated plant mesh provides 32 visual targets, but
+does not model flower development, plant deformation, or flower contact.
+A CSV file stores approximate flower reference positions; its zero-valued
+orientation fields are not validated orientations.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[
+        width=\columnwidth,
+        height=0.20\textheight,
+        keepaspectratio
+    ]{plants.png}
+    \caption{Strawberry plants and flower targets arranged in two rows
+    in the simulation.}
+    \label{fig:plant}
+\end{figure}
+
+The simulated TIAGo, shown in Fig.~\ref{fig:robot}, includes a mobile
+base, torso, arm, and gripper/tool. The base is driven manually through a
+GUI panel with a live camera preview, adjustable speed, and stop controls.
+Releasing a drive command or losing window focus stops the base.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[
+        width=0.80\columnwidth,
+        height=0.22\textheight,
+        keepaspectratio
+    ]{robot.png}
+    \caption{Simulated TIAGo mobile manipulator used for RGB-D sensing
+    and flower-approach planning.}
+    \label{fig:robot}
+\end{figure}
+
+The head-mounted Orbbec Astra RGB-D camera provides $640\times480$
+color and floating-point depth images, together with a point cloud.
+Lidar, IMU, odometry, and joint-state streams have also been checked.
+A documented 12-second functional check recorded approximately
+12\,Hz for RGB and depth.
+
+\subsection{Operator Interface and Evaluation}
+
+The Unity desktop application provides Manual, Assisted, and Autonomous modes. It supports base and tool control, target selection, and visual motion guidance. Control enabling, velocity limits, command timeouts, and stopping safeguards are implemented.
+
+The robot-eye view is streamed to the Meta Quest 3, providing an immersive first-person view of the simulated environment. The Unity application also displays the synchronized robot, greenhouse, selected target, and motion feedback to support operator decisions during navigation and flower approach.
+
+In Assisted mode, Touch X provides translational input and bounded force
+feedback after automatic normal-pose preparation, entry into the
+flower-scaled hemisphere, and saved-position stylus centring. The current
+sequence and equations are detailed in Section~\ref{sec:control};
+Section~\ref{sec:evaluation} presents the recorded control examples. The Manual
+keyboard interface retains general robot safeguards without the
+flower-relative automatic sequence.
+
+\section{Methods}
+
+\subsection{Cognitive Functions}
+\label{sec:cognitive}
+
+The application needs cognitive functions because the targets are small,
+partly hidden, and easily damaged, and because each sensing and control
+step carries uncertainty.
+
+\textit{Perception.} The robot must turn RGB-D images into a flower
+centre and facing direction, not only an image detection, since the
+approach direction depends on how the flower faces
+(Section~\ref{sec:perception}).
+
+\textit{Decision-making.} Several flowers are usually visible. The
+system ranks them by pose quality, distance, facing, clearance along
+the approach line, and arm reachability, and proposes one target. The
+operator confirms or overrides this choice.
+
+\textit{Uncertainty management.} Unreliable estimates are handled
+explicitly. Detections whose depth is inconsistent with a flower are
+rejected rather than mislocated; each estimate carries a pose-quality
+score; tracks are confirmed only after repeated observations; odometry
+drift is removed from the greenhouse frame; and the accepted target is
+held fixed with its observation timestamp. During motion, the stand-off
+pose, velocity limits, slowing near the flower, command timeouts, and
+collision checks bound the effect of remaining errors.
+
+\textit{Shared autonomy and human--robot interaction.} The operator keeps
+target choice and motion authority, while the system assists with
+alignment and limits outward and inward motion near the flower. The
+Quest 3 view and Touch X forces make this assistance visible and tangible
+to the operator; the separate Autonomous arm mode provides a reference.
+
+\subsection{Target Reference and Motion Scope}
+
+RGB-D perception supplies flower position, outward normal, measured
+diameter, identity and observation timestamp. An accepted target is
+frozen in the corrected greenhouse frame for control, including during
+camera occlusion. Robot transforms continue to update the relationship
+between the moving arm and this fixed target. The seven-joint arm moves
+the contact tip; the base and torso remain fixed during approach. MoveIt
+checks the robot and raised-bed collision boxes, while plant and flower
+geometry remain visual only. Section~\ref{sec:geometry} defines the shared
+notation and distinguishes Assisted hemisphere entry from Autonomous
+arrival at the flower centre.
+
+\subsection{Flower Perception}
+\label{sec:perception}
+
+The perception node runs on each new head-camera frame and publishes,
+for every tracked flower, a contact pose, a stand-off pose, an approach
+direction, a stable identity, and quality measures. Poses are expressed
+in the drift-corrected greenhouse frame described below.
+
+\textit{Reference flower poses.} The CSV positions were picked from
+RGB-D surface pixels on the first plant and transferred to the other
+plants, so they lie on the visible petal surface. To score perception
+against a consistent reference, the centre and facing direction of each
+blossom were derived directly from the plant mesh and transformed by each
+plant's pose in the generated world file. This gives 32 reference
+flowers with a diameter of about 4\,cm. The derived centres lie within
+1.2\,cm of the CSV positions; the difference is mainly the offset between
+the petal surface and the blossom centre. Each plant carries a lower
+blossom facing the aisle and an upper blossom facing upward.
+
+\textit{Detection.} The default detector uses color and depth and needs
+no training data. It keeps pixels that are bright and nearly colorless,
+as the petals are white while leaves and soil are green or brown. Pixels
+outside a depth range of 0.45--1.6\,m are removed, which discards the
+greenhouse walls and the robot's own arm, seen at about 0.34\,m.
+Neighboring pixels are grouped into blobs, and only blobs with a metric
+width of 1.2--8\,cm are kept. Each blob is back-projected with the depth
+image and camera intrinsics, $\vect{p}_C = d_C K^{-1}[u\;v\;1]^{T}$,
+where $d_C$ is camera depth and $K$ is the intrinsic matrix, and
+transformed into the greenhouse frame at the image timestamp. Fig.~\ref{fig:detections} shows two detections in the
+head-camera image. Processing takes about 26\,ms per frame, within the
+camera period.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[
+        width=0.85\columnwidth,
+        height=0.20\textheight,
+        keepaspectratio
+    ]{detections.png}
+    \caption{Head-camera image at the robot's start pose. Red boxes mark
+    the two flowers found by the color--depth detector.}
+    \label{fig:detections}
+\end{figure}
+
+\textit{Rejection of false detections.} Live Gazebo runs exposed three
+sources of false detections, each handled by a targeted check
+(Fig.~\ref{fig:false_detections}). First, white specks in the sand floor
+and wall textures passed the color and size tests, giving about 350 false
+flowers per view. A real blossom stands out in depth from its
+surroundings, whereas a texture speck lies in the same plane. The
+detector therefore samples a ring of depth points around each candidate
+and rejects it when more than 30\,\% of the ring lies within 6\,mm of the
+candidate's fitted plane. A height band of 0.42--1.2\,m in the world
+frame, above the 0.37\,m bed top and around the 0.54--0.69\,m flower
+heights, removes the remaining floor and bed-surface candidates. Second,
+Gazebo Classic models each leaf as a flat quad with a transparent
+texture, and its depth camera ignores the transparency. A blossom seen
+through a transparent region therefore receives the leaf's depth, 7 to
+18\,cm too close. Its surroundings then lie on the same plane, so the
+same check removes it: real blossoms scored at most 0.28 and these cases
+0.31--0.52. Such a blossom is reported as not seen rather than placed at
+a wrong position. Third, the robot's arm appears at the image bottom and
+is excluded by the near depth limit; the closest real flower in the tests
+was 0.66\,m away.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{false_detections.png}
+    \caption{Detections in RViz during live Gazebo runs. (a) Before the
+    rejection checks, floor-texture specks produce hundreds of false
+    flowers. (b) After the checks, only blossoms remain; spheres mark
+    flower centres and arrows the estimated facing directions.}
+    \label{fig:false_detections}
+\end{figure}
+
+\textit{Pose estimation.} A plane is fitted to each blossom's depth
+points with RANSAC~\cite{fischler1981}. The contact point is the
+intersection of the plane with the ray through the centroid of the
+blossom's filled image silhouette, and the facing direction is the plane
+normal oriented toward the camera, that is, toward free space. The
+contact pose uses this normal as its $+z$ axis, so the approach direction
+is $-z$. A stand-off pose is placed along the normal at a configurable
+distance, and depth points inside a cylinder along the approach line are
+counted as an indication of blocking foliage. Fig.~\ref{fig:pose_rendered}
+shows estimated facing directions on rendered frames.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{pose_rendered.jpg}
+    \caption{Rendered test views. Yellow circles mark reference flowers,
+    red boxes detections, and arrows the estimated facing directions.}
+    \label{fig:pose_rendered}
+\end{figure}
+
+\textit{Localization.} In the team's transform tree, the greenhouse
+frame is linked to the robot through wheel odometry, which drifts during
+driving. In one test drive, the odometry estimate was off by 1.9\,m and
+$66^\circ$, so no detection matched its reference flower. In simulation,
+the true robot pose is available from Gazebo. A localizer node
+publishes a corrected frame, \texttt{gazebo\_world}, as a child of
+\texttt{odom}, computed from the odometry and true base poses, so the
+existing transform tree is unchanged. All perception outputs are
+expressed in this frame, which is also the frame in which the approach
+pipeline locks the selected target.
+
+\textit{Tracking and target selection.} Detections are associated with
+existing tracks by nearest neighbor within 4\,cm. Each track blends new
+observations with exponential smoothing weighted by pose quality, is
+confirmed after three detections, and persists when it leaves the view,
+forming a map of observed flowers with stable identities. A selector
+scores each open flower by pose quality, detector confidence, distance,
+facing toward the robot, approach clearance, and reachability, checked
+through a MoveIt inverse-kinematics request for the stand-off pose. The
+highest-scoring flower is published as the target, and the operator can
+override the choice by publishing a flower identity.
+
+
+
+\textit{Evaluation in Gazebo.} The perception node was evaluated live
+while the robot drove past both beds, over 669 frames covering 10
+different flowers (Table~\ref{tab:perception_live}). A detection counts
+as correct when it lies within 5\,cm of a reference flower. Precision was
+1.00 in all conditions. Recall was 0.98 with the robot stationary and
+0.89 while moving. Most misses occurred during turns, with a median yaw
+rate of $18^\circ$/s against $3^\circ$/s for matched frames, when image
+and pose timestamps do not align exactly. Because the arm approaches a
+flower from a stationary base, the stationary condition is the relevant
+one for interaction. The median position error was 6.4\,mm (9.6\,mm at
+the 95th percentile) and the median facing-direction error was
+$1.6^\circ$. Upper blossoms reached about 4\,mm and less than $1^\circ$.
+Lower blossoms showed a consistent offset of 6--8\,mm and
+$10$--$20^\circ$, because their cup-shaped petals tilt the plane fitted
+to the visible petals toward the camera.
+
+\begin{table}[t]
+    \caption{Live perception evaluation in Gazebo (669 frames)}
+    \label{tab:perception_live}
+    \centering
+    \begin{tabular}{lcc}
+        \hline
+        Robot motion & Precision & Recall \\
+        \hline
+        Stationary & 1.00 & 0.98 \\
+        Moving & 1.00 & 0.89 \\
+        All & 1.00 & 0.94 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\textit{Evaluation on rendered frames.} To test under controlled
+conditions, a separate renderer draws the same plant meshes from
+TIAGo-like head poses at 0.6--1.6\,m, with exact reference poses and
+either clean depth or a structured-light noise model
+(Table~\ref{tab:perception_rendered}). The color detector found every
+flower in both sets, with a median position error of 3.0\,mm under
+noisy depth. A learned detector path was also implemented: frames are
+recorded, labeled automatically from the reference poses, and used to
+train a YOLO11n segmentation model, which replaces the color detector
+in the same pipeline. Trained for only 8 CPU epochs on 180 separate
+rendered frames, it reached a precision of 0.96 and a recall of 1.00.
+This result shows that the path works end to end; the model is not
+tuned.
+
+\begin{table}[t]
+    \caption{Perception on 40 rendered views per set}
+    \label{tab:perception_rendered}
+    \centering
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{llcccc}
+        \hline
+        Detector & Depth & Prec. & Rec. & Pos.\ err. & Time \\
+        \hline
+        Color & clean & 1.00 & 1.00 & 2.7\,mm & 20\,ms \\
+        Color & noisy & 1.00 & 1.00 & 3.0\,mm & 22\,ms \\
+        YOLO11n-seg & noisy & 0.96 & 1.00 & 4.1\,mm & 150\,ms \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\textit{Limitations.} From a single view, the visible face is the one
+toward the camera, so a blossom seen from behind receives a flipped
+normal. Blossoms seen edge-on give less reliable normals and lower pose
+quality. Blossoms hidden behind a leaf are dropped until observed from
+another position. All flowers in the world are open, so stage
+classification is not tested, and the clearance measure counts depth
+points without modeling contact. The color detector relies on the
+flowers being the only small white objects near the plants; the learned
+detector is intended for scenes with buds, fruit, or variable lighting.
+
+\input{control}
+\input{evaluation}
+
+\section{Future Work}
+\label{sec:future_work}
+
+Future work will reconstruct plant collision geometry from depth-camera
+data and incorporate it into motion planning and approach control.
+Representing surrounding leaves and stems will extend the comparison
+beyond the selected flower to unintended interactions with the rest of
+the plant. Minimum clearance, collision frequency and geometric
+penetration will provide initial comparison metrics. Combining this
+geometry with a validated contact/deformation model or physical damage
+measurements will allow evaluation of whether assistance reduces damage
+to surrounding plant structures as well as to the target flower.
+
+The current controller gains were selected through trial and error.
+Future work will replace this empirical tuning with systematic parameter
+optimisation to improve tracking, normal alignment and approach
+smoothness while retaining the workspace, force and collision limits.
+The optimised controller is expected to improve performance, but that
+expectation will be tested against the current controller and alternative
+designs, including a sliding-mode controller. Comparisons will use matched
+targets, starting configurations, input mappings and motion limits, and
+assess tracking error, approach time, control smoothness, flower-plane
+penetration and unintended plant contact. Once damage modelling or
+physical measurements are available, plant damage will also be compared.
+
+\section{Conclusion}
+
+The platform combines RGB-D flower perception, immersive visualization,
+and Touch X shared control. Assisted prepares a normal posture and enters
+the flower-scaled hemisphere before stylus translation, then maintains
+pointing, bounds motion and renders virtual-fixture forces. Manual leaves
+the approach to the operator; Autonomous plans through to the flower
+centre. The recorded Assisted example shows a smooth final approach and
+a marked reduction in normal-alignment error; the Manual example includes
+lower Z excursions relative to the shared reference. The force record
+shows bounded device commands during operator interaction. These examples
+illustrate the damage-limiting purpose of assistance, while matched trials,
+run-specific flower geometry and contact or damage measurements are needed
+to establish a quantitative reduction in penetration or plant damage.
+
+\bibliographystyle{ieeetr}
+\bibliography{references}
+
+\end{document}

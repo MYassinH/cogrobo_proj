@@ -1,0 +1,71 @@
+MANUSCRIPT REVISION - 7 DECEMBER 2026
+
+Inputs:
+  /home/myassin/Downloads/Cognitive_Robotics_Project_Draft.zip
+  /home/myassin/Downloads/Haptic integration equation and approach.zip
+  ./cogrobo_proj at commit 8e3d69046a223baa50a95de107074cde04577027
+
+The haptic attachment cites the same implementation commit. Its methods
+were consolidated into control.tex, with one implementation-snapshot
+citation. Its analytical movement/force graphs were not imported as run
+measurements. The old fixed-cylinder equations and the old cursor-based
+controller demonstration were removed. Figure 8 is now the requested
+XYZ comparison; the original seven earlier figures retain their numbers.
+The abstract, architecture caption, interface description, method scope,
+and conclusion no longer describe Touch X/physical virtual-fixture output
+as unimplemented future integration. Generic impact claims were removed.
+
+Implementation checks:
+  strawberry_sim_ws/src/strawberry_greenhouse_sim/scripts/
+    flower_workspace.py: radius D, control reserve, entry at
+      m + 0.65*(R_c-m), and measured hemisphere containment.
+    flower_preparation.py: bounded normal-pose IK candidates.
+    flower_motion_controller.py: preparation, preflight, connector,
+      alignment, entry, ownership, retiming and separate Autonomous mode.
+    flower_assistance.py: tracking gains, hemisphere response scale,
+      normal alignment, smooth slowdown and stopping reserve.
+    flower_assisted_controller.py: response_scale=20, base-frame
+      kinematics, sampled collision approval and joint output.
+  cogrobo_quest3/haptic/
+    policy.py, robot_view.py: anchors and inverse device geometry.
+    bridge.py, handover.py: camera mapping, source permissions, centring,
+      phase gates and native force/normal-error telemetry.
+    speed_follow.py: gain=0.5, clock ratio and 25 ms filter.
+    wall_slide.py: conditional normal-directed slide and its cancellation.
+    TouchXAssisted.cs: centring, curved wall, plane, collision/slide terms,
+      total continuous force cap, 50 N/s per-component slew, 100 ms lease.
+  cogrobo_quest3/telemetry/assisted_positions.py:
+    Current recorder is Assisted-only; its dashed references are the
+    commanded ENTRY coordinates, not the flower centre. The requested
+    Manual comparison and flower-coordinate references need appropriate
+    recorded data. Existing runtime logging was not changed in this task.
+
+Interpretation:
+  Hemisphere apex is c+R*n; automatic entry is inside the dome, not at
+  the apex. A 40 mm example gives R_c=38.5 mm and d_e=25.725 mm.
+  Current Manual is keyboard-controlled; Touch X belongs to Assisted.
+  The mode comparison changes automation, interface and configured limits;
+  it cannot isolate haptics alone without an additional controlled study.
+  XYZ crossings alone cannot show inward depth for a tilted flower.
+  Use s=n^T*(p-c), maximum negative s, and the clearance violation.
+  Stylus-command force is not measured flower-contact force. Geometric
+  overtravel is a damage-risk proxy; no tissue damage/contact physics
+  or new experimental outcomes are invented.
+
+Build: make check; view: make view. The user-supplied archives, repository
+runtime source, ieeeconf.cls, and existing image assets remain unchanged.
+
+RECORDED FIGURES UPDATE
+  Imported four images from Untitled_Message.zip. Unchanged JPEG originals
+  are retained in figures/source/. Cropped only the extraneous footer on
+  the Manual and force plots. Prepared PDF vector annotations add the old
+  camera flower-centre estimate in red to both position plots and remove
+  Manual black references. Assisted black references remain the automatic
+  hemisphere entry target. Manual Y range is extended at its original scale.
+  Figure 8 is Assisted XYZ, 9 Manual XYZ, 10 force, 11 alignment. Abstract,
+  evaluation and conclusion now discuss these records. Removed uncomputed
+  penetration-metric equations and the unused placeholder macro.
+  The independent old camera estimate is not the same-run locked estimate;
+  this limitation is stated explicitly. No measured plant-damage reduction,
+  matched-pair result, exact plane penetration, or new time series is claimed.
+  Main robot runtime implementation remains unchanged.

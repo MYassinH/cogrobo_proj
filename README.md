@@ -14,3 +14,8 @@ See its setup instructions before using the Windows launch files. Detailed
 [technical](cogrobo_quest3/TECHNICAL-REFERENCE.txt) guides describe the current controls.
 
 The active simulation package is `strawberry_sim_ws/src/strawberry_greenhouse_sim/`; its plant and texture assets include attribution and license information. Third-party reference checkouts are listed in [VENDOR_SOURCES.md](VENDOR_SOURCES.md) and are not needed to build the package.
+
+The [project paper](paper/README.md) includes editable LaTeX sources, the
+[compiled PDF](paper/project-paper.pdf), and recorded position, alignment and
+force figures. The public [course-project website](https://myassinh.github.io/robotic-pollination/)
+presents the method, recorded examples, team, acknowledgements and paper.

@@ -1,0 +1,28 @@
+{
+  "flower_name": "flower_left_01_1",
+  "frame": "gazebo_world",
+  "source": "recomputed directly from the current Gazebo plant mesh and world placement; no new simulation launched",
+  "position_m": [
+    0.13894955728960395,
+    1.3698571228665313,
+    0.6868311196125463
+  ],
+  "normal": [
+    0.25402884219080224,
+    0.027122318423976183,
+    0.9668162840884038
+  ],
+  "diameter_m": 0.04035954095334521,
+  "distance_manual_reference_to_flower_m": 0.24615682590448218,
+  "distance_assisted_entry_reference_to_flower_m": 0.022587580271582933,
+  "old_log": {
+    "path": "/home/myassin/cogrobo_proj/strawberry_sim_ws/run/vision-integration-result.json",
+    "selected_id": 1,
+    "camera_estimate_m": [
+      0.13793341464200526,
+      1.3719671471581107,
+      0.6881808873032415
+    ],
+    "distance_from_mesh_m": 0.002703076249418226
+  }
+}

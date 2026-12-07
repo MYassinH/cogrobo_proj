@@ -1,0 +1,315 @@
+\section{Flower Approach and Haptic Shared Control}
+\label{sec:control}
+
+This section presents the control formulation implemented in the project's
+GitHub repository~\cite{cogrobo2026}. Assisted mode with Touch X includes
+automatic robot preparation followed by operator-controlled translation.
+It differs from both the earlier cursor-controlled cylindrical corridor
+and the separate, fully automatic arm-approach mode.
+
+\subsection{Target Geometry and Control Point}
+\label{sec:geometry}
+
+All robot positions and directions below are expressed in the
+drift-corrected greenhouse frame $W$ (\texttt{gazebo\_world}); the
+implementation transforms motion demands to the robot base frame for
+the kinematic solver. The
+controller locks the selected flower centre $\vect{c}$, outward unit
+normal $\vect{n}$, measured diameter $D$, identity, and observation time.
+The control point $\vect{p}$ is \texttt{flower\_contact\_tip}, the midpoint
+of the simulated gripper's finger fronts, rather than the wrist origin.
+Its offset from \texttt{arm\_tool\_link} is approximately $0.23995$~m.
+Let $\vect{a}$ be the tool's unit $+x$ pointing axis. Define
+\begin{equation}
+ \begin{aligned}
+ s&=\vect{n}^{T}(\vect{p}-\vect{c}),\\
+ \vect{e}_{\perp}&=(I-\vect{n}\vect{n}^{T})(\vect{p}-\vect{c}),\\
+ \theta&=\operatorname{atan2}\!\left(
+       \norm{\vect{a}\times(-\vect{n})},-\vect{a}^{T}\vect{n}\right).
+ \end{aligned}
+ \label{eq:geometry}
+\end{equation}
+Here $s>0$ is on the outward side of the estimated flower plane,
+$\norm{\vect{e}_{\perp}}$ is the lateral offset, and $\theta=0$ denotes
+normal alignment. A perceived flower pose uses its own $+z$ axis for
+$\vect{n}$; this is distinct from the robot tool's $+x$ axis.
+
+The hemisphere has radius $R=D$, so its diameter is twice the measured
+flower diameter. An inner command radius $R_c$ reserves tracking space:
+\begin{equation}
+ \begin{aligned}
+ R_c&=R-\min(0.0015,0.06R),\qquad m=0.002~\mathrm{m},\\
+ \mathcal H&=\{\vect{p}:\norm{\vect{p}-\vect{c}}\leq R_c,
+                 \ \vect{n}^{T}(\vect{p}-\vect{c})\geq m\}.
+ \end{aligned}
+ \label{eq:workspace}
+\end{equation}
+Thus the admissible volume is a ball intersected with a contact-clearance
+half-space. It is not an unbounded cylinder or a requirement to remain
+exactly on the normal line. Invalid diameter estimates block hemisphere
+activation. Distances in the control and force equations are in metres;
+$[x]_+=\max(x,0)$ and $\operatorname{clip}(x,l,u)$ bounds a scalar.
+
+\subsection{Automatic Preparation and Hemisphere Entry}
+\label{sec:preparation}
+
+One primary-button press in Assisted mode latches activation and starts
+preparation. The controller searches for a reachable normal posture at
+$\vect{p}_{\mathrm{pre}}=\vect{c}+d_{\mathrm{pre}}\vect{n}$, preferring
+$d_{\mathrm{pre}}=\max(0.05,D+0.01)$~m. A bounded numerical
+inverse-kinematics search can try alternative distances along the same
+locked normal. Each candidate must pass collision and joint-limit checks,
+and a complete Cartesian approach to $\vect{c}+m\vect{n}$ is preflighted
+before an OMPL connector is accepted. The initial connector can translate
+and rotate simultaneously; normal alignment is then verified and, if
+needed, corrected while holding the tip at the stand-off.
+
+After alignment, the robot advances along the normal into the hemisphere.
+The apex and the actual entry target are different points:
+\begin{equation}
+ \begin{aligned}
+ \vect{p}_{\mathrm{apex}}&=\vect{c}+R\vect{n},\\
+ d_e&=m+0.65(R_c-m),\qquad
+ \vect{p}_e=\vect{c}+d_e\vect{n}.
+ \end{aligned}
+ \label{eq:entry}
+\end{equation}
+The automatic segment therefore enters from the outward side and ends
+inside the dome, before flower contact. For an illustrative $D=40$~mm,
+$R_c=38.5$~mm and $d_e=25.725$~mm. Planning also
+compensates the rigid wrist-to-tip offset $\vect{r}_{wt}$:
+$\vect{p}_{w}^{*}=\vect{p}^{*}-\mathsf{R}^{*}\vect{r}_{wt}$, where
+$\mathsf{R}^{*}$ is the desired wrist rotation. This permits orientation
+changes without moving the intended tip position.
+
+Handover requires measured containment in $\mathcal H$, entry-position
+error at most $8$~mm, and orientation error at most $0.06$~rad. The planned
+trajectory must relinquish arm ownership and Servo must resume. An
+already prepared, aligned tip inside the workspace can avoid a repeated
+full preparation trajectory. Robot preparation is force-free at the
+stylus. Next, with robot input held disabled, a bounded spring guides the
+stylus to a saved device position. Error at most $3$~mm and speed at most
+$10$~mm/s must persist for $0.3$~s before free control starts. The measured
+stylus and tip positions are then rebased together to prevent a command
+jump. A second press removes motion and force permission.
+
+The production preparation profile requests tip-speed ceilings of
+$1.50$~m/s for positioning and $0.25$~m/s for entry, with an angular
+ceiling of $2$~rad/s. These are retiming ceilings, not measured speeds:
+the original joint-trajectory timing, joint limits, and collision checks
+remain binding. Forward-kinematics-based retiming only preserves or
+slows that joint profile.
+
+\subsection{Operator Motion Mapping and Constrained Tracking}
+\label{sec:mapping}
+
+Let $\vect{h}$ denote stylus position in device metres. At free-control
+handover, the system captures $\vect{h}_0$, measured tip position
+$\vect{p}_0$, and an orthonormal basis $A$ whose columns are robot-camera
+right, up, and backward directions in $W$. The basis remains fixed for
+that activation. The production displacement mapping is
+\begin{equation}
+ \begin{aligned}
+ \vect{p}_{r}&=\vect{p}_0+\mu A(\vect{h}-\vect{h}_0),
+                   \qquad \mu=0.5,\\
+ \vect{p}_g&=\mathcal P_{\mathcal H}(\vect{p}_{r}).
+ \end{aligned}
+ \label{eq:mapping}
+\end{equation}
+Here $\mathcal P_{\mathcal H}$ is the implemented ball/half-space
+workspace projection. Two millimetres of stylus travel request one
+millimetre of tip travel before constraints; stylus rotation does not
+command tool rotation.
+
+Stylus velocity supplies feed-forward in simulation-time units.
+Let $\varrho$ denote the estimated simulation-to-wall-time ratio,
+$\operatorname{sat}_b$ vector-norm saturation at magnitude $b$, and
+$\Delta t_b$ the bridge interval. The filter is
+\begin{equation}
+ \begin{aligned}
+ \vect{v}_{f,k}&=\operatorname{sat}_{3}\!
+                   (\mu A\dot{\vect{h}}_k/\varrho),\\
+ \bar{\vect{v}}_{f,k}&=(1-\alpha)\bar{\vect{v}}_{f,k-1}
+                         +\alpha\vect{v}_{f,k},\\
+ \alpha&=1-\exp(-\Delta t_b/0.025).
+ \end{aligned}
+ \label{eq:feedforward}
+\end{equation}
+Feed-forward is zero when simulation time is paused. The $3$~m/s ceiling
+is a request limit in simulation time, not a demonstrated robot speed.
+Before component saturation and geometric guards, the tracking law is
+\begin{equation}
+ \begin{aligned}
+ \vect{v}_{r}={}&\bar{\vect{v}}_f+K_P\beta(\vect{p}_g-\vect{p})
+                     -K_D(\vect{v}_m-\bar{\vect{v}}_f),\\
+ \beta={}&\min\!\left(20,
+                   \frac{0.75}{K_P\max(0.02,\Delta t)}\right),
+ \end{aligned}
+ \label{eq:tracking}
+\end{equation}
+where $\vect{v}_m$ is filtered measured tip velocity,
+$K_P=4$~s$^{-1}$, $K_D=0.1$, and $\Delta t$ is the controller update
+interval. The controller applies tangential and normal components
+separately. The factor $\beta$ limits the proportional correction to
+$75\%$ of the sampled position error per update. Outward tangential
+motion is additionally attenuated at the current spherical cross-section;
+the former fixed $25$~mm cylindrical corridor is not the Touch X boundary.
+
+Approach speed decreases near the flower. Using measured closing speed
+$v_c=[-\vect{n}^{T}\vect{v}_m]_+$, define
+\begin{equation}
+ \begin{aligned}
+ b&=[s-m]_+,\quad
+ d_a=\left[b-v_c\tau-\frac{v_c^2}{2a_b}\right]_+,\\
+ S(u)&=u^2(3-2u),\quad
+ u=\operatorname{clip}(b/0.05,0,1).
+ \end{aligned}
+ \label{eq:stopping}
+\end{equation}
+The reserve uses $a_b=0.10$~m/s$^2$ and latency
+$\tau=0.20$~s plus nonnegative transform age. For inward request
+$w=\vect{n}^{T}\vect{v}_r<0$, the guarded normal velocity is
+\begin{equation}
+ v_n=-\min\!\left\{-wS(u),v_{\mathrm{near}}(b),
+                       k_b d_a,\frac{d_a}{\max(\Delta t,0.05)}\right\},
+ \label{eq:axial_guard}
+\end{equation}
+with $k_b=2$~s$^{-1}$. In the production haptic profile,
+$v_{\mathrm{near}}$ blends from $0.10$~m/s at clearances below $20$~mm
+to the requested speed ceiling by $50$~mm. The stopping and sampled-step
+bounds can be much tighter. Outward retreat is bounded separately;
+predicted Cartesian motion and nonlinear forward-kinematics samples
+further enforce the sphere and plane.
+
+Normal pointing is maintained during free translation. The shortest
+orientation correction has angle $\theta$ and unit rotation axis
+$\vect{u}_R$, giving
+\begin{equation}
+ \vect{\omega}_r=\operatorname{sat}_{2}(20\theta\vect{u}_R),\qquad
+ \dot{\vect{q}}=\gamma J_5^{\dagger}\vect{t}_5+N\vect{z}.
+ \label{eq:joint_control}
+\end{equation}
+The angular gain and cap are $20$~s$^{-1}$ and $2$~rad/s. The task
+$\vect{t}_5$ combines three tip-translation rates and two pointing rates;
+roll about the tool axis remains free. For seven arm joints, the SVD-based
+null-space basis $N$ normally has two columns, $J_5N=0$.
+Posture input $\vect{z}$ improves joint-limit clearance and mobility,
+while $0\leq\gamma\leq1$ scales the primary task under joint and
+singularity limits. Collision-approved short joint paths pass through
+the command gate and MoveIt Servo.
+
+The enabled wall-slide option adds limited automation after handover:
+maintained lateral pressure at the curved wall requests movement toward
+the normal axis with nominal automatic inward advance of $10$~mm/s.
+Continuing operator demand can request more; the same approach guards
+bound the resulting motion. Releasing the wall, pulling back, loss of alignment,
+or reaching about $m+0.5$~mm stops the slide. Thus Assisted combines
+operator input with automatic preparation, maintained alignment, and
+conditional slide assistance.
+
+\subsection{Haptic Force Rendering}
+\label{sec:force}
+
+The native OpenHaptics servo loop computes Cartesian force independently
+of the approximately $100$~Hz device telemetry, $50$~Hz bridge, and
+$20$~Hz ROS feedback. Robot geometry and measured tip proxy map back to
+the same device coordinates as the motion input:
+\begin{equation}
+ \begin{aligned}
+ \vect{c}_h&=\vect{h}_0+A^T(\vect{c}-\vect{p}_0)/\mu,\\
+ \vect{h}_p&=\vect{h}_0+A^T(\vect{p}-\vect{p}_0)/\mu,\\
+ \vect{n}_h&=A^T\vect{n},\qquad R_h=R_c/\mu,\quad m_h=m/\mu.
+ \end{aligned}
+ \label{eq:device_geometry}
+\end{equation}
+The $2$~mm robot clearance is therefore $4$~mm in device space.
+Saved-position centring uses
+$\vect{F}_c=\operatorname{sat}_{\min(0.8,F_{\max})}
+\{k_c(\vect{h}_s-\vect{h})-b_c\dot{\vect{h}}\}$,
+with $k_c=100$~N/m and $b_c=0.7$~N\,s/m. This force ends at handover;
+there is no continuous spring pulling the free stylus back to the axis.
+
+For curved-wall resistance let
+$\ell_h=\norm{\vect{h}-\vect{c}_h}$,
+$\vect{u}_h=(\vect{h}-\vect{c}_h)/\ell_h$,
+$g=\min(0.002,0.05R_h)$, and
+$\delta_s=[\ell_h-(R_h-g)]_+$. The wall reaction is
+\begin{equation}
+ \vect{F}_s=
+ \begin{cases}
+  -\big(k_w\delta_s+b_w[\dot{\vect{h}}^T\vect{u}_h]_+\big)\vect{u}_h,
+                       &\delta_s>0,\\
+  \vect{0},             &\text{otherwise},
+ \end{cases}
+ \label{eq:wall_force}
+\end{equation}
+where $k_w=1200$~N/m and $b_w=2$~N\,s/m. At $\ell_h=0$ this branch is
+zero. The guard shell starts resistance before the geometric wall, and
+damping resists only outward motion.
+
+Flower-plane feedback uses the stylus and measured proxy axial positions
+$\xi=\vect{n}_h^T(\vect{h}-\vect{c}_h)$ and
+$\xi_p=\vect{n}_h^T(\vect{h}_p-\vect{c}_h)$. With
+$\delta_l=[\xi_p-\xi]_+$, $\delta_p=[m_h+g-\xi]_+$,
+$v_i=[-\vect{n}_h^T\dot{\vect{h}}]_+$, and
+$u_h=\operatorname{clip}((\xi-m_h)/(0.05/\mu),0,1)$,
+\begin{equation}
+ \begin{aligned}
+ f_p={}&(k_c\delta_l+b_c v_i)[1-S(u_h)]
+                    +k_w\delta_p+b_w v_i\mathbf{1}_{\delta_p>0},\\
+ \vect{F}_p={}&f_p\vect{n}_h.
+ \end{aligned}
+ \label{eq:plane_force}
+\end{equation}
+This branch is zero when both penetrations are zero. It communicates
+inward stylus demand that the robot has not followed and resists attempted
+clearance-plane penetration. A collision/limit descriptor adds the proxy
+reaction $\vect{F}_{\mathrm{col}}=k_c(\vect{h}_p-\vect{h})
+-0.15\dot{\vect{h}}$. When sliding is active without collision feedback,
+the small inward cue is
+$\vect{F}_{\mathrm{sl}}=-0.12
+S(\operatorname{clip}((\xi_p-m_h)/(0.05/\mu),0,1))\vect{n}_h$~N.
+Inactive contributions are zero.
+
+Free-control forces are combined and bounded as a vector:
+\begin{equation}
+ \begin{aligned}
+ F_{\max}&=\min(1.75~\mathrm{N},F_{\mathrm{SDK,continuous}}),\\
+ \vect{F}_d&=\operatorname{sat}_{F_{\max}}
+   (\vect{F}_s+\vect{F}_p+\vect{F}_{\mathrm{col}}+\vect{F}_{\mathrm{sl}}).
+ \end{aligned}
+ \label{eq:force_cap}
+\end{equation}
+Invalid SDK capability data invoke a $0.8$~N fallback. Each device-axis
+component approaches $\vect{F}_d$ with a $50$~N/s slew limit using measured
+servo time, clamped to $5$~ms per update; the vector is norm-limited again
+afterward. Centring retains a separate $0.002$~N-per-callback ramp.
+The resulting commanded vector is sent to the driver and is the quantity
+to plot, rather than an uncapped spring-force calculation. Expired
+feedback beyond $100$~ms, deactivation, or invalid permission/calibration
+sets output to zero; the activation heartbeat has a separate $300$~ms
+lease. These forces are virtual-fixture commands at the stylus, not
+measured forces on a flower. Robot containment is enforced independently
+of the finite, compliant haptic reaction.
+
+\subsection{Manual and Autonomous Modes}
+\label{sec:modes}
+
+In Manual mode, keyboard commands translate and rotate the tool and drive
+the base. No flower-relative normal alignment, hemisphere-entry motion,
+hemisphere constraint, or Touch X force rendering is applied. General
+deadman, timeout, joint, collision, and Servo safeguards remain active.
+Quest head control is available in Manual; its robot-eye video is
+available in every mode. Touch X control belongs to Assisted in the saved
+implementation; the Manual baseline uses the keyboard interface.
+
+The separate Autonomous arm mode uses a $0.15$~m stand-off, tip-held
+alignment, and a complete fixed-orientation straight path to
+$\vect{c}$. Cartesian plans require success and path fraction at least
+$0.999$; the final measured centre-distance criterion is $3$~mm.
+Nominal positioning/approach ceilings are $0.030$/$0.005$~m/s.
+This endpoint differs from Assisted entry and its $2$~mm clearance policy.
+Both automatic workflows acquire exclusive arm ownership and pause Servo
+during trajectory execution. Target or mode changes, stale state,
+planning/execution failure, and the $180$~s motion watchdog interrupt
+execution; neither workflow autonomously navigates between plants.

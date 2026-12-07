@@ -1,0 +1,149 @@
+\section{Evaluation and Recorded Control Examples}
+\label{sec:evaluation}
+
+The perception results above are retained from the simulation evaluation.
+Four supplied plots document measured robot motion, commanded device force
+and normal alignment. The Assisted position and alignment plots cover the
+same run; the Manual trajectory is a separate example. These records
+illustrate operating behaviour rather than a controlled paired experiment.
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=.94\textwidth]{figures/assisted_position.pdf}
+ \caption{Measured contact-tip XYZ during an Assisted run. Shading identifies
+ waiting/planning, automatic approach, haptic control and PC Assisted input.
+ Black dashed lines retain the recorded automatic hemisphere-approach
+ target. Red dashed lines show an independently saved camera estimate of
+ the flower centre, shared with Fig.~\ref{fig:manual_xyz}; they are not the
+ estimate saved with this run. The final Z trace remains above this red
+ reference. Positions are in the Gazebo world frame.}
+ \label{fig:assisted_manual_xyz}
+\end{figure*}
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=.90\textwidth]{figures/manual_position.pdf}
+ \caption{Measured contact-tip XYZ during Manual operation, with the same
+ red flower-centre references as Fig.~\ref{fig:assisted_manual_xyz}.
+ The original black approach-target references have been removed; the
+ Y-axis range is extended to display the camera reference. Manual has no
+ automated normal alignment or hemisphere-entry sequence. The Z trajectory
+ includes excursions below the displayed flower-centre level, whereas the
+ final Assisted approach remains above it. These coordinate comparisons
+ do not by themselves measure flower-plane penetration or biological damage.}
+ \label{fig:manual_xyz}
+\end{figure*}
+
+\subsection{Assisted and Manual Tip Trajectories}
+\label{sec:position_comparison}
+
+Figures~\ref{fig:assisted_manual_xyz} and~\ref{fig:manual_xyz} show
+$x(t)$, $y(t)$ and $z(t)$ of the measured contact tip, in metres versus
+elapsed simulation time. The robot uses the Gazebo world frame, whose
+vertical direction is Z; the Unity display applies its own axis mapping.
+The Assisted black references are the automatic approach endpoint
+$(0.1429,1.3739,0.7087)$~m, inside the flower-scaled hemisphere, rather
+than the flower centre or the visible hemisphere apex.
+
+For a common visual reference, both plots are annotated with the earlier
+camera estimate, with $c_{\mathrm{ref},x}=0.13793$~m,
+$c_{\mathrm{ref},y}=1.37197$~m and $c_{\mathrm{ref},z}=0.68818$~m. The saved
+simulation log identifies this estimate as selected Flower~1. It is
+consistent with the nearby mesh-derived flower centre
+$(0.13895,1.36986,0.68683)$~m, differing by about $2.7$~mm. These
+reference coordinates were recovered independently of the supplied plot
+runs; the run-specific locked flower estimates are unavailable. Tracker
+IDs can change between runs. Consequently, sharing these red references
+does not establish matched target estimates or matched starting poses.
+
+During automatic preparation, the Assisted coordinates initially undergo
+a substantial repositioning, including an X excursion, before settling
+near the black approach target. Subsequent operator translation produces
+smaller variations: Z remains above the red flower-centre reference and
+the final approach is gradual. Manual leaves direction and depth to the
+operator; its Z trace moves to both sides of the red reference and includes
+lower excursions. This qualitative pattern is consistent with the intended
+damage-limiting action of normal preparation, hemisphere guidance and the
+flower-plane guard. It does not establish a measured reduction in plant
+damage, nor that every part of the Assisted motion is smooth.
+
+Because the flower normal generally differs from the world coordinate
+axes, crossing a single coordinate reference is insufficient to establish
+inward penetration. A quantitative comparison must use the signed normal
+distance $s(t)$ in~\eqref{eq:geometry}, calculated from the measured tip
+and the flower centre and normal locked in each run. The screenshots and
+older reference estimate do not support a reliable maximum penetration
+or clearance-violation value. No such values are inferred from the images.
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=.90\textwidth]{figures/assisted_force_run.pdf}
+ \caption{Touch X commanded force after handover during an Assisted run:
+ device-frame X, Y and Z components and vector magnitude. The original
+ time axis is retained as exported. Dashed lines mark component zero and
+ the continuous magnitude ceiling. Intermittent force pulses remain below
+ that ceiling. The device command represents resistance at the operator's
+ hand, not a measured force applied to the flower.}
+ \label{fig:assisted_force}
+\end{figure*}
+
+\subsection{Commanded Force During an Assisted Run}
+
+Figure~\ref{fig:assisted_force} shows intermittent commanded forces after
+handover, with smaller pulses followed by a larger event near the end of
+the displayed interval. The magnitude remains below the plotted continuous
+force ceiling. Such responses are consistent with the implemented virtual
+fixtures when the operator pushes against the hemisphere wall or inward
+toward the flower-plane boundary. Both effects may contribute, together
+with the other terms in~\eqref{eq:force_cap}; without the boundary-state
+record, individual pulses cannot be assigned uniquely to one surface.
+
+The displayed components are in Touch X device coordinates, rather than
+Gazebo world coordinates. Their magnitude is the norm of the bounded
+command rendered to the operator. The plot covers the post-handover
+interval and has its own time origin; it is not aligned point for point
+with the complete Assisted position and alignment run. It therefore
+illustrates force-rendering behaviour without implying a synchronized
+contact-force measurement at the robot or tissue loading at the flower.
+
+\begin{figure*}[t]
+ \centering
+ \includegraphics[width=.94\textwidth]{figures/assisted_normal_alignment.pdf}
+ \caption{Normal-alignment error during the same Assisted run as
+ Fig.~\ref{fig:assisted_manual_xyz}. The initial error is approximately
+ $95^\circ$. It decreases smoothly during automatic preparation, approaches
+ zero, and remains small during the subsequent operator-control phases.
+ The trace documents the measured tool-to-flower normal error, rather than
+ assuming alignment throughout the entire run.}
+ \label{fig:assisted_alignment}
+\end{figure*}
+
+\subsection{Normal Alignment in Assisted Mode}
+
+Figure~\ref{fig:assisted_alignment} reports the pointing error $\theta(t)$
+from~\eqref{eq:geometry}, in degrees. The tool starts substantially
+misaligned. At approximately $18$~s the error begins a smooth reduction
+from about $95^\circ$ to near zero by approximately $20$~s. It remains
+small during the later haptic and PC Assisted phases. Together with the
+position record, this shows automatic orientation preparation followed
+by sustained normal alignment during operator translation. The near-zero
+display does not establish an exact zero error or a universal bound.
+
+\subsection{Scope of the Comparison}
+
+The plots retain the original recorded curves; only footer cropping and
+the documented reference annotations have been applied. The examples
+have different durations and starting configurations. Current Manual uses
+keyboard control, whereas Assisted uses Touch X with automation and
+different configured speed profiles. A controlled study should match
+targets, starting configurations and limits, counterbalance condition order,
+and record the locked flower geometry and full tip trajectory. Completion
+time, normal error, lateral offset and signed normal distance can then
+compare complete operating modes. Isolating force feedback requires an
+additional condition with otherwise identical input and automation.
+
+Plant and flower meshes have no contact dynamics, and the perception errors
+reported above can exceed the $2$~mm control margin. The current records
+therefore illustrate a mechanism for reducing excessive inward motion,
+while physical clearance, contact-force reduction, plant damage and
+pollination effectiveness require further validation.
