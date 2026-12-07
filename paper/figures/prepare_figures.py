@@ -173,6 +173,33 @@ def clean_alignment_margin(canvas, offset):
         label(canvas, 37, y+4, str(value), 12, "black", "right")
 
 
+def neutralize_force_background(canvas):
+    # White-balance only the four plotting interiors. PDF ColorDodge divides
+    # each backdrop channel by the chosen pale-background level, clipping the
+    # blue fill to white while retaining curve geometry and dark references.
+    # No samples are traced, interpolated or reconstructed.
+    canvas.saveState()
+    canvas.setBlendMode("ColorDodge")
+    canvas.setFillColorRGB(1-220/255, 1-230/255, 1-244/255)
+    for top, bottom in ((82, 212), (243, 374), (405, 535), (567, 697)):
+        canvas.rect(129, top, 796, bottom-top, stroke=0, fill=1)
+    canvas.restoreState()
+    # Restore subtle neutral grid lines after white-balancing the background.
+    # Darken retains the darker recorded curves at all grid intersections.
+    canvas.saveState()
+    canvas.setBlendMode("Darken")
+    panels = ((82, 212, (107, 145, 184)),
+              (243, 374, (257, 293, 328, 363)),
+              (405, 535, (409, 455, 502)),
+              (567, 697, (624, 685)))
+    for top, bottom, ys in panels:
+        for x in (144, 289, 433, 578, 723, 868):
+            line(canvas, x, top, x, bottom, "#e0e4e9", .6)
+        for y in ys:
+            line(canvas, 129, y, 925, y, "#e0e4e9", .6)
+    canvas.restoreState()
+
+
 def remove_manual_reference(canvas, y, keep=None):
     # Cover only the reference-line strip. Preserve the original coloured curve
     # where the Y trace crosses that strip; no curve interpolation is performed.
@@ -276,6 +303,8 @@ def main():
                 recolor_phases(canvas, spans, ((83, 245), (282, 445), (482, 644)))
                 position_phase_key(canvas)
                 annotate_assisted(canvas)
+            elif stem == "assisted_force_run":
+                neutralize_force_background(canvas)
         canvas.showPage()
         canvas.save()
         subprocess.run(["pdftoppm", "-f", "1", "-singlefile", "-r", "144",
@@ -295,7 +324,9 @@ def main():
                                    if spans else []) +
                                   (["removed left-margin window shadow; reset Y tick labels",
                                     "inserted 24 pixels above plot for legend"]
-                                   if stem == "assisted_normal_alignment" else []),
+                                   if stem == "assisted_normal_alignment" else []) +
+                                  (["neutralized blue fill to white inside all four force panels; curve geometry retained"]
+                                   if stem == "assisted_force_run" else []),
             "phase_spans_source_pixels": spans,
             "reference_edits": (["added red old-camera flower-centre references; retained black approach references"]
                                 if stem == "assisted_position" else

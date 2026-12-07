@@ -15,7 +15,8 @@ Figure 9: manual_position.pdf / .png
 Figure 10: assisted_force_run.pdf / .png
   Touch X device-axis commanded forces and magnitude after handover.
   The footer below the time label is cropped; the original time label and
-  recorded curve are retained. This is commanded stylus feedback rather
+  recorded curve are retained. The blue panel fill is neutralized to white
+  with subtle grey grid lines. This is commanded stylus feedback rather
   than flower-contact force.
 
 Figure 11: assisted_normal_alignment.pdf / .png

@@ -111,6 +111,10 @@
       "pdf": "assisted_force_run.pdf",
       "web_preview": "assisted_force_run.png",
       "data_edits": false,
+      "presentation_edits": [
+        "neutralized blue fill to white inside all four force panels; curve geometry retained"
+      ],
+      "phase_spans_source_pixels": [],
       "reference_edits": []
     },
     {
