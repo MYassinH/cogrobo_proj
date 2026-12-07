@@ -16,7 +16,9 @@ illustrate operating behaviour rather than a controlled paired experiment.
  target. Red dashed lines show an independently saved camera estimate of
  the flower centre, shared with Fig.~\ref{fig:manual_xyz}; they are not the
  estimate saved with this run. The final Z trace remains above this red
- reference. Positions are in the Gazebo world frame.}
+ reference. Haptic resistance opposes inward stylus demand toward the
+ flower plane, complementing the robot clearance guard. Positions are in
+ the Gazebo world frame.}
  \label{fig:assisted_manual_xyz}
 \end{figure*}
 
@@ -60,7 +62,13 @@ During automatic preparation, the Assisted coordinates initially undergo
 a substantial repositioning, including an X excursion, before settling
 near the black approach target. Subsequent operator translation produces
 smaller variations: Z remains above the red flower-centre reference and
-the final approach is gradual. Manual leaves direction and depth to the
+the final approach is gradual. Near the flower plane, the haptic feedback
+resists inward stylus motion and helps the operator avoid pushing farther
+into the flower. This feedback contributes to limiting inward demand,
+while the robot-side clearance guard independently bounds the commanded
+motion. The observed Z behaviour is consistent with their combined action;
+this run does not isolate the contribution of haptic feedback alone.
+Manual leaves direction and depth to the
 operator; its Z trace moves to both sides of the red reference and includes
 lower excursions. This qualitative pattern is consistent with the intended
 damage-limiting action of normal preparation, hemisphere guidance and the

@@ -69,3 +69,9 @@ RECORDED FIGURES UPDATE
   this limitation is stated explicitly. No measured plant-damage reduction,
   matched-pair result, exact plane penetration, or new time series is claimed.
   Main robot runtime implementation remains unchanged.
+
+HAPTIC INTERPRETATION CLARIFICATION
+  The Assisted trajectory caption, evaluation and conclusion explicitly
+  describe haptic resistance to inward stylus motion near the flower plane,
+  alongside independent robot-side clearance guarding. The figures do not
+  isolate haptics from the other assistance mechanisms.
