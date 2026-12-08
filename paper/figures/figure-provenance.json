@@ -87,6 +87,8 @@
       "pdf": "manual_position.pdf",
       "web_preview": "manual_position.png",
       "data_edits": false,
+      "presentation_edits": [],
+      "phase_spans_source_pixels": [],
       "reference_edits": [
         "removed black approach references",
         "added red old-camera flower-centre references",

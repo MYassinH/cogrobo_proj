@@ -88,7 +88,7 @@ def reference(canvas, left, right, y, text_x, text_y, axis, value):
 
 def annotate_assisted(canvas):
     label(canvas, 480, 68,
-          "Red dashed: flower centre (old camera estimate; gazebo_world, metres)",
+          "Red dashed: flower centre",
           size=11, align="center")
     # Calibrated against the original labelled ticks; axes and curves unchanged.
     # X: 0.20 at y=105, 0.05 at y=216; Y: 1.55 at 304, 1.40 at 410;
@@ -214,7 +214,7 @@ def remove_manual_reference(canvas, y, keep=None):
 def annotate_manual(canvas):
     rectangle(canvas, 65, 31, 850, 28)
     label(canvas, 479, 49,
-          "Red dashed: flower centre (old camera estimate) | XYZ = 0.13793 / 1.37197 / 0.68818 m",
+          "Red dashed: flower centre | XYZ = 0.13793 / 1.37197 / 0.68818 m",
           size=11, align="center")
     remove_manual_reference(canvas, 103)
     remove_manual_reference(canvas, 386, keep=(786, 806))

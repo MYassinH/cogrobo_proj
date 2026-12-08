@@ -294,15 +294,8 @@ of the finite, compliant haptic reaction.
 \subsection{Manual Baseline and Motion Safeguards}
 \label{sec:modes}
 
-In Manual mode, keyboard commands translate and rotate the tool and drive
-the base. No flower-relative normal alignment, hemisphere-entry motion,
+In Manual mode, the stylus translate the end effector. No flower-relative normal alignment, hemisphere-entry motion,
 hemisphere constraint, or Touch X force rendering is applied. General
 deadman, timeout, joint, collision, and Servo safeguards remain active.
 Quest head control is available in Manual; its robot-eye video is
-available in both modes. Touch X control belongs to Assisted in the saved
-implementation; the Manual baseline uses the keyboard interface.
-
-During Assisted preparation, the controller acquires exclusive arm
-ownership and pauses Servo during trajectory execution. Target or mode
-changes, stale state, planning/execution failure, and the $180$~s motion
-watchdog interrupt execution. Base navigation remains operator-controlled.
+available in both modes. In all modes, base navigation remains operator-controlled.

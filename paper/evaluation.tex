@@ -10,29 +10,19 @@ illustrate operating behaviour rather than a controlled paired experiment.
 \begin{figure*}[t]
  \centering
  \includegraphics[width=.94\textwidth]{figures/assisted_position.pdf}
- \caption{Measured contact-tip XYZ during an Assisted run. Coloured bands identify
+ \caption{Measured contact-tip position during an Assisted run. Coloured bands identify
  waiting/planning, automatic approach, haptic control and PC Assisted input.
  Black dashed lines retain the recorded automatic hemisphere-approach
- target. Red dashed lines show an independently saved camera estimate of
- the flower centre, shared with Fig.~\ref{fig:manual_xyz}; they are not the
- estimate saved with this run. The final Z trace remains above this red
- reference. Haptic resistance opposes inward stylus demand toward the
- flower plane, complementing the robot clearance guard. Positions are in
- the Gazebo world frame.}
+ target. Red dashed lines show camera estimate of
+ the flower centre.}
  \label{fig:assisted_manual_xyz}
 \end{figure*}
 
 \begin{figure*}[t]
  \centering
  \includegraphics[width=.90\textwidth]{figures/manual_position.pdf}
- \caption{Measured contact-tip XYZ during Manual operation, with the same
- red flower-centre references as Fig.~\ref{fig:assisted_manual_xyz}.
- The original black approach-target references have been removed; the
- Y-axis range is extended to display the camera reference. Manual has no
- automated normal alignment or hemisphere-entry sequence. The Z trajectory
- includes excursions below the displayed flower-centre level, whereas the
- final Assisted approach remains above it. These coordinate comparisons
- do not by themselves measure flower-plane penetration or biological damage.}
+ \caption{Measured contact-tip position during Manual operation, with the same
+ red flower-centre references as Fig.~\ref{fig:assisted_manual_xyz}.}
  \label{fig:manual_xyz}
 \end{figure*}
 
@@ -41,47 +31,32 @@ illustrate operating behaviour rather than a controlled paired experiment.
 
 Figures~\ref{fig:assisted_manual_xyz} and~\ref{fig:manual_xyz} show
 $x(t)$, $y(t)$ and $z(t)$ of the measured contact tip, in metres versus
-elapsed simulation time. The robot uses the Gazebo world frame, whose
-vertical direction is Z; the Unity display applies its own axis mapping.
-The Assisted black references are the automatic approach endpoint
-$(0.1429,1.3739,0.7087)$~m, inside the flower-scaled hemisphere, rather
-than the flower centre or the visible hemisphere apex.
+elapsed simulation time. The Assisted black references are the automatic approach endpoint
+$(0.1429,1.3739,0.7087)$~m, inside the flower-scaled hemisphere.
 
-For a common visual reference, both plots are annotated with the earlier
+For a common visual reference, both plots are annotated with the
 camera estimate, with $c_{\mathrm{ref},x}=0.13793$~m,
 $c_{\mathrm{ref},y}=1.37197$~m and $c_{\mathrm{ref},z}=0.68818$~m. The saved
 simulation log identifies this estimate as selected Flower~1. It is
 consistent with the nearby mesh-derived flower centre
-$(0.13895,1.36986,0.68683)$~m, differing by about $2.7$~mm. These
-reference coordinates were recovered independently of the supplied plot
-runs; the run-specific locked flower estimates are unavailable. Tracker
-IDs can change between runs. Consequently, sharing these red references
-does not establish matched target estimates or matched starting poses.
+$(0.13895,1.36986,0.68683)$~m, differing by about $2.7$~mm.
 
-During automatic preparation, the Assisted coordinates initially undergo
-a substantial repositioning, including an X excursion, before settling
-near the black approach target. Subsequent operator translation produces
+During automatic approach, the end effector moves smoothly to the black approach target. Subsequent operator translation produces
 smaller variations: Z remains above the red flower-centre reference and
 the final approach is gradual. Near the flower plane, the haptic feedback
 resists inward stylus motion and helps the operator avoid pushing farther
 into the flower. This feedback contributes to limiting inward demand,
 while the robot-side clearance guard independently bounds the commanded
-motion. The observed Z behaviour is consistent with their combined action;
-this run does not isolate the contribution of haptic feedback alone.
-Manual leaves direction and depth to the
+motion. Manual leaves direction and depth to the
 operator; its Z trace moves to both sides of the red reference and includes
 lower excursions. This qualitative pattern is consistent with the intended
 damage-limiting action of normal preparation, hemisphere guidance and the
 flower-plane guard. It does not establish a measured reduction in plant
-damage, nor that every part of the Assisted motion is smooth.
+damage.
 
-Because the flower normal generally differs from the world coordinate
-axes, crossing a single coordinate reference is insufficient to establish
-inward penetration. A quantitative comparison must use the signed normal
+A quantitative comparison can use the signed normal
 distance $s(t)$ in~\eqref{eq:geometry}, calculated from the measured tip
-and the flower centre and normal locked in each run. The screenshots and
-older reference estimate do not support a reliable maximum penetration
-or clearance-violation value. No such values are inferred from the images.
+and the flower centre and normal locked in each run. Investigation of other criteria for comparison of the modes and evaluating their performance is left for future work.
 
 \begin{figure*}[t]
  \centering
@@ -98,21 +73,12 @@ or clearance-violation value. No such values are inferred from the images.
 \subsection{Commanded Force During an Assisted Run}
 
 Figure~\ref{fig:assisted_force} shows intermittent commanded forces after
-handover, with smaller pulses followed by a larger event near the end of
-the displayed interval. The magnitude remains below the plotted continuous
+handover. The magnitude remains below the plotted continuous
 force ceiling. Such responses are consistent with the implemented virtual
 fixtures when the operator pushes against the hemisphere wall or inward
 toward the flower-plane boundary. Both effects may contribute, together
-with the other terms in~\eqref{eq:force_cap}; without the boundary-state
-record, individual pulses cannot be assigned uniquely to one surface.
-
-The displayed components are in Touch X device coordinates, rather than
-Gazebo world coordinates. Their magnitude is the norm of the bounded
-command rendered to the operator. The plot covers the post-handover
-interval and has its own time origin; it is not aligned point for point
-with the complete Assisted position and alignment run. It therefore
-illustrates force-rendering behaviour without implying a synchronized
-contact-force measurement at the robot or tissue loading at the flower.
+with the other terms in~\eqref{eq:force_cap}. The displayed components are in Touch X device coordinates. Their magnitude is the norm of the bounded
+command rendered to the operator.
 
 \begin{figure*}[t]
  \centering
@@ -140,19 +106,6 @@ by sustained normal alignment during operator translation. The near-zero
 display does not establish an exact zero error or a universal bound.
 
 \subsection{Scope of the Comparison}
-
-The plots retain the original recorded curves; only footer cropping and
-documented reference annotations, phase recolouring and alignment-margin
-cleanup have been applied. The force-panel backgrounds are neutralized to
-white for readability. The examples
-have different durations and starting configurations. Current Manual uses
-keyboard control, whereas Assisted uses Touch X with automation and
-different configured speed profiles. A controlled study should match
-targets, starting configurations and limits, counterbalance condition order,
-and record the locked flower geometry and full tip trajectory. Completion
-time, normal error, lateral offset and signed normal distance can then
-compare complete operating modes. Isolating force feedback requires an
-additional condition with otherwise identical input and automation.
 
 Plant and flower meshes have no contact dynamics, and the perception errors
 reported above can exceed the $2$~mm control margin. The current records

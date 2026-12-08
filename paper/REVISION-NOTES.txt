@@ -89,3 +89,11 @@ FORCE PLOT BACKGROUND
   Removed the blue fill from all four force panels using a PDF colour-balance
   overlay, with subtle neutral grid lines. Curve geometry, axes, dashed
   zero references and continuous force ceiling are retained.
+
+8 DECEMBER 2026 - CURRENT PAPER AND WEBSITE
+  Restored the Assisted diagram entry marker to its original interior point.
+  Website method and results wording follows the current workspace manuscript,
+  including stylus translation in Manual mode. Position plot headers now say
+  only flower centre, without old-camera or coordinate-frame wording. Recorded
+  curves, references and phase colours remain unchanged. Source provenance is
+  retained separately in the figure manifest.

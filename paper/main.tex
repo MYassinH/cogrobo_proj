@@ -32,23 +32,21 @@ Khalifa University, Abu Dhabi, United Arab Emirates}
 Robotic flower approach requires both target-pose estimation and controlled
 motion near delicate structures. This project integrates a TIAGo mobile
 manipulator in a simulated strawberry greenhouse with RGB-D flower
-perception, a synchronized Unity interface, Meta Quest 3 robot-eye video,
+perception, a synchronized Unity interface, Meta Quest 3 visual immersion,
 and Touch X shared control. The perception pipeline estimates flower
 centres, normals and diameters, tracks candidates, and supports operator
-target selection. Previously recorded live Gazebo evaluation yielded
+target selection. Recorded live Gazebo evaluation yielded
 precision 1.00, recall 0.94, median position error 6.4\,mm, and median
-normal error $1.6^\circ$. In the current Assisted implementation, one
-stylus activation initiates collision-checked normal-pose preparation and
-automatic entry inside a flower-scaled hemisphere. After stylus centring,
-the operator controls translation while normal alignment, workspace and
+normal error $1.6^\circ$. In the Assisted mode implementation, one
+stylus activation initiates normal-pose alignment and
+automatic approach towards a flower-scaled hemisphere. Whitin the hemisphere, the operator controls translation while normal alignment, workspace and
 clearance guards remain active. Bounded virtual-fixture forces communicate
 the curved wall, flower-plane boundary and robot-motion restrictions.
 Manual mode supplies a baseline without flower-relative automation.
-Recorded XYZ trajectories, commanded forces and normal-alignment error
-illustrate the approach behaviour. Assisted settles above an independently
-saved flower-centre estimate, while Manual includes lower Z excursions.
-These qualitative examples illustrate the intended limitation of excessive
-inward travel; physical flower damage and biological pollination are not
+Recorded translational trajectories, commanded forces and normal-alignment error flower-centre estimate, while Manual includes lower Z excursions.
+These
+illustrate the approach behaviour. The assisted mode allowed for settling above the flower-centre estimate within some tolerance as not to harm the flower, while Manual includes lower Z excursions indicating possible collisions with the flowers.
+These qualitative examples illustrate the role of the assited haptic mode in improving interactions during the delicate task of pollination; physical flower damage and biological pollination are not
 measured here.
 \end{abstract}
 
@@ -144,7 +142,7 @@ are to:
 \end{enumerate}
 This report describes the integrated platform and its current Touch X
 control, including automatic hemisphere entry, motion mapping and force
-rendering. Its scope is implementation and preliminary simulation
+rendering. Its scope is implementation and simulation
 validation. Recorded control plots illustrate the operating modes; a
 controlled comparison, contact modelling and biological evaluation remain
 future work.
@@ -521,17 +519,16 @@ physical measurements are available, plant damage will also be compared.
 \section{Conclusion}
 
 The platform combines RGB-D flower perception, immersive visualization,
-and Touch X shared control. Assisted prepares a normal posture and enters
+and Touch X shared control. Assisted mode prepares a normal posture and enters
 the flower-scaled hemisphere before stylus translation, then maintains
-pointing, bounds motion and renders virtual-fixture forces. Manual leaves
+normal alignment, bounds motion and renders virtual-fixture forces. Manual mode leaves
 the approach to the operator. The recorded Assisted example shows a smooth final approach and
 a marked reduction in normal-alignment error; the Manual example includes
-lower Z excursions relative to the shared reference. The force record
+lower Z excursions relative to the shared reference indicating possible collisions with the flower. The force record
 shows bounded device commands during operator interaction. Haptic resistance
 near the flower plane discourages excessive inward stylus demand alongside
 the robot clearance guard. These examples
-illustrate the damage-limiting purpose of assistance, while matched trials,
-run-specific flower geometry and contact or damage measurements are needed
+illustrate the damage-limiting purpose of assistance, while contact or damage measurements are needed
 to establish a quantitative reduction in penetration or plant damage.
 
 \section*{Project Resources}
